@@ -256,7 +256,13 @@
    the transition ends. (A resting clip on the pseudo-element is wrong here:
    it takes over for the frame between the animation ending and the
    transition being removed, and the old theme blinks back.) */
-::view-transition-new(root) { animation: theme-reveal var(--vt-dur, 650ms) var(--ease-in-out) both; }
+::view-transition-new(root) { animation: theme-reveal 650ms var(--ease-in-out) both; }
+/* The old snapshot is fully covered by the end, so it goes at that instant.
+   As the browser takes a finished transition down it can drop the new layer
+   a frame before the old one; with nothing left in the old, nothing flashes. */
+::view-transition-old(root),
+::view-transition-old(theme-nav) { animation: theme-old-out 650ms step-end both; }
+@keyframes theme-old-out { to { opacity: 0; } }
 /* While the theme flips, colours change at once; only the toggle icon keeps
    its morph. Fades left on would start from the old theme's colours. */
 :root[data-theme-switching] *:not(.theme-toggle__body, .theme-toggle__shadow, .theme-toggle__rays),
@@ -754,7 +760,7 @@
 ::view-transition-group(theme-nav) { animation: none; }
 ::view-transition-old(theme-nav),
 ::view-transition-new(theme-nav) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(theme-nav) { animation: theme-reveal var(--vt-dur, 650ms) var(--ease-in-out) both; }
+::view-transition-new(theme-nav) { animation: theme-reveal 650ms var(--ease-in-out) both; }
 
 /* Headings and <main> receive focus after navigation so screen readers land
    in the right place. They are not controls, so no focus ring. */

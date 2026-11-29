@@ -1,21 +1,27 @@
 import React from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { setVeilActive } from './veil-state'
 
 /* ==========================================================================
    Route veil
 
-   When the page changes, a length of indigo cloth, carrying the new page's
-   name and a gold thread at its hem, lifts off the page like cloth drawn up
-   out of a dye vat. It plays after the new page has rendered, so navigation
-   itself never waits for it, and it never takes a click: the cloth is
-   pointer-transparent and hidden from assistive technology. Not on first
-   load (the logo intro owns that), not for in-page anchors, and not with
-   reduced motion.
+   A page change is one length of indigo cloth passing over the screen:
+   - in: it rises from the bottom over the current page, a gold thread on its
+     leading edge, while the page beneath dims and drifts up a little;
+   - swap: only once the screen is covered does the page change, and the new
+     page's name settles on the cloth;
+   - out: the cloth carries on up and away, and the new page rises gently
+     into place under it.
 
-   It is one cloth for the whole visit, not one per page change, so clicking
-   again while it is lifting never snaps it back down: it drops from where it
-   is to cover the next page, takes the new name, and lifts again.
+   Clicks on internal links are taken at the document so the cloth can cover
+   before the page changes. A click while the cloth rises just changes the
+   destination; a click while it leaves brings it back down from where it is.
+   Back and forward cannot be delayed, so those cover at once and lift.
+
+   It lifts only once the browser is free, and a 3D scene on the new page
+   waits until it has gone (veil-state.ts). Never takes a click (the cloth is
+   pointer-transparent), hidden from assistive technology, and off for
+   reduced motion. Same-page links (Products on the home page) glide instead.
    ========================================================================== */
 
 const NAMES: Record<string, string> = {
@@ -27,73 +33,161 @@ const NAMES: Record<string, string> = {
   '/privacy': 'Privacy',
 }
 
-const HOLD = 200
-const LIFT = 1300
-const DROP = 240
-const LIFT_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)'
-/* The new page may be busy for a moment (a 3D scene starting). The cloth
-   covers at once but lifts only once the browser is free, so the lift is
-   never a jerk; it never waits longer than this. */
+const IN = 560
+const HOLD = 160
+const OUT = 1100
+const IN_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
+const OUT_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)'
+/* The cloth lifts once the browser is free, but never waits longer than this. */
 const MAX_WAIT = 800
 
 type IdleWindow = Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
 
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function RouteVeil() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const veil = React.useRef<HTMLDivElement>(null)
   const name = React.useRef<HTMLSpanElement>(null)
   const motion = React.useRef<Animation | null>(null)
+  const page = React.useRef<Animation | null>(null)
   const waiting = React.useRef<() => void>(() => {})
+  /* 'rising': covering before a page change we were asked for; 'covered':
+     the cloth is in place over a changed page; 'leaving': going up. */
+  const phase = React.useRef<'idle' | 'rising' | 'covered' | 'leaving'>('idle')
+  const destination = React.useRef('')
   const first = React.useRef(true)
 
-  React.useLayoutEffect(() => {
-    if (first.current) { first.current = false; return }
-    const cloth = veil.current
-    const label = name.current
-    if (!cloth || !label || typeof cloth.animate !== 'function') return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const clothAt = () => {
+    const cloth = veil.current!
+    return (new DOMMatrix(getComputedStyle(cloth).transform).m42 / cloth.offsetHeight) * 100
+  }
 
-    // Where the cloth is now: 0 when covering, -100 when fully lifted.
-    const shown = !cloth.hidden && motion.current !== null
-    const y = shown ? (new DOMMatrix(getComputedStyle(cloth).transform).m42 / cloth.offsetHeight) * 100 : -100
+  const showName = (path: string, delay: number) => {
+    const label = name.current
+    if (!label) return
+    label.textContent = NAMES[path] ?? 'Not found'
+    label.animate([{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }], {
+      duration: 520, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards',
+    })
+  }
+
+  /* Bring the cloth over the screen from wherever it is (or from below). */
+  const cover = React.useCallback((then: () => void) => {
+    const cloth = veil.current
+    if (!cloth) return
+    const from = !cloth.hidden && motion.current ? clothAt() : 100
     waiting.current()
     motion.current?.cancel()
     cloth.hidden = false
     setVeilActive(true)
-    label.textContent = NAMES[pathname] ?? 'Not found'
-
-    // Partly lifted: drop back over the page from where it is. Otherwise
-    // cover at once, as a fresh change.
-    const drop = shown && y < -2 ? DROP : 0
-    motion.current = cloth.animate([
-      { transform: `translateY(${drop ? y : 0}%)` },
-      { transform: 'translateY(0%)' },
-    ], { duration: Math.max(drop, 1), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' })
-    label.animate([{ opacity: 0, transform: 'translateY(0.4em)' }, { opacity: 1, transform: 'none' }], {
-      duration: 560, delay: drop, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards',
+    const distance = Math.min(1, Math.abs(from) / 100)
+    motion.current = cloth.animate([{ transform: `translateY(${from}%)` }, { transform: 'translateY(0%)' }], {
+      duration: Math.max(1, IN * distance), easing: IN_EASE, fill: 'forwards',
     })
+    // The page being left dims and drifts up as the cloth comes over it.
+    const main = document.getElementById('main')
+    if (from > 0 && main) {
+      page.current?.cancel()
+      page.current = main.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-3vh)', opacity: 0.6 }], {
+        duration: IN, easing: IN_EASE, fill: 'forwards',
+      })
+    }
+    motion.current.onfinish = then
+  }, [])
 
-    const lift = () => {
+  /* Once the browser is free, let the cloth go up and away. */
+  const leave = React.useCallback(() => {
+    const cloth = veil.current
+    if (!cloth) return
+    const w = window as IdleWindow
+    const go = () => {
+      phase.current = 'leaving'
       motion.current?.cancel()
       motion.current = cloth.animate([
         { transform: 'translateY(0%)', offset: 0 },
-        { transform: 'translateY(0%)', offset: HOLD / (HOLD + LIFT), easing: LIFT_EASE },
+        { transform: 'translateY(0%)', offset: HOLD / (HOLD + OUT), easing: OUT_EASE },
         { transform: 'translateY(-100%)', offset: 1 },
-      ], { duration: HOLD + LIFT, fill: 'forwards' })
-      // Once uncovered, the page's 3D scene may start (veil-state.ts).
-      motion.current.onfinish = () => { cloth.hidden = true; motion.current = null; setVeilActive(false) }
+      ], { duration: HOLD + OUT, fill: 'forwards' })
+      // The new page rises gently into place under it.
+      const main = document.getElementById('main')
+      page.current?.cancel()
+      page.current = main?.animate([{ transform: 'translateY(4vh)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], {
+        duration: OUT, delay: HOLD, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards',
+      }) ?? null
+      motion.current.onfinish = () => {
+        cloth.hidden = true
+        motion.current = null
+        phase.current = 'idle'
+        setVeilActive(false)
+      }
     }
-    // Lift after the drop, once the browser is free (or MAX_WAIT has passed).
-    const w = window as IdleWindow
-    let idle = 0
-    const timer = setTimeout(() => {
-      if (w.requestIdleCallback) idle = w.requestIdleCallback(lift, { timeout: MAX_WAIT })
-      else lift()
-    }, drop)
-    waiting.current = () => { clearTimeout(timer); if (idle) w.cancelIdleCallback?.(idle) }
-  }, [pathname])
+    if (w.requestIdleCallback) {
+      const idle = w.requestIdleCallback(go, { timeout: MAX_WAIT })
+      waiting.current = () => w.cancelIdleCallback?.(idle)
+    } else {
+      const timer = window.setTimeout(go, 0)
+      waiting.current = () => window.clearTimeout(timer)
+    }
+  }, [])
 
-  React.useEffect(() => () => { waiting.current(); motion.current?.cancel(); setVeilActive(false) }, [])
+  /* Internal link clicks: cover first, then change the page. */
+  React.useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return
+      const url = new URL(link.href, location.href)
+      if (url.origin !== location.origin) return
+      // Same page (a section link, or the logo on the home page): no cloth.
+      if (url.pathname === location.pathname) return
+      if (reduced() || !veil.current || typeof veil.current.animate !== 'function') return
+      event.preventDefault()
+      destination.current = url.pathname + url.search + url.hash
+      if (phase.current === 'rising') { showName(url.pathname, 0); return }
+      phase.current = 'rising'
+      showName(url.pathname, IN * 0.45)
+      cover(() => {
+        phase.current = 'covered'
+        // Under full cover: drop the old page's drift before the new page
+        // scrolls into place, or a section link would land off by the drift.
+        page.current?.cancel()
+        navigate(destination.current)
+      })
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [cover, navigate])
+
+  /* After the page has changed. */
+  React.useLayoutEffect(() => {
+    if (first.current) { first.current = false; return }
+    const cloth = veil.current
+    if (!cloth || typeof cloth.animate !== 'function' || reduced()) return
+    if (phase.current === 'covered') { leave(); return }
+    // Back, forward, or a change made in code: cover at once (or drop back
+    // from where the cloth is), then leave.
+    showName(pathname, 0)
+    const from = !cloth.hidden && motion.current ? clothAt() : 0
+    waiting.current()
+    motion.current?.cancel()
+    page.current?.cancel()
+    cloth.hidden = false
+    setVeilActive(true)
+    phase.current = 'covered'
+    motion.current = cloth.animate([{ transform: `translateY(${from}%)` }, { transform: 'translateY(0%)' }], {
+      duration: Math.max(1, 240 * Math.min(1, Math.abs(from) / 100)), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards',
+    })
+    motion.current.onfinish = leave
+  }, [pathname, leave])
+
+  React.useEffect(() => () => {
+    waiting.current()
+    motion.current?.cancel()
+    page.current?.cancel()
+    setVeilActive(false)
+  }, [])
 
   return (
     <div ref={veil} className="veil" aria-hidden="true" hidden>

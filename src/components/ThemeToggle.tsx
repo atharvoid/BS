@@ -16,15 +16,12 @@ import { flushSync } from 'react-dom'
  * - While it runs, <html data-theme-switching> turns off every colour fade
  *   on the page (see dyehouse.css). Otherwise buttons, borders and fields
  *   would fade in from the old theme's colours inside the new circle.
- * - A circle, once started, always plays to the end. Presses during it only
- *   change which theme the visitor wants (the icon and the stored choice
- *   follow at once); when the circle ends and that differs from the page, a
- *   quicker circle plays back to it. Cutting a circle short or reversing it
- *   makes the browser drop its snapshot a frame before the page is set
- *   back, and the whole screen blinks to the other theme. While a view
- *   transition runs the browser sends every click to <html>, not the button,
- *   so those clicks are caught at the document and matched to the button by
- *   position. */
+ * - One circle at a time. Presses while a circle plays (and for a moment
+ *   after) are ignored: the circle always finishes, and no second one starts
+ *   on its heels, which is when the browser can blink the whole screen. While
+ *   a view transition runs the browser sends every click to <html>, not the
+ *   button, so those clicks are caught at the document and matched to the
+ *   button by position (and ignored like the rest). */
 
 type Theme = 'light' | 'dark'
 const KEY = 'bs-theme'
@@ -43,47 +40,23 @@ function remember(theme: Theme) {
   try { localStorage.setItem(KEY, theme) } catch { /* storage blocked */ }
 }
 
-/* The switch in progress, if any, and the theme the visitor now wants. */
-let swap: { target: Theme } | null = null
+/* True while a circle plays and for a short rest after it. */
+let busy = false
+const REST = 500
 
 const freezeFades = () => { document.documentElement.dataset.themeSwitching = '' }
 const releaseFades = () => { delete document.documentElement.dataset.themeSwitching }
 
-const FULL = 650
-const FOLLOW_UP = 420
-/* A circle started just after another has ended can show one frame of the
-   whole new theme before its circle is in place, so the next one waits this
-   long after the last ended, and always starts at the top of a frame. */
-const SETTLE = 150
-let settledAt = 0
-
-function whenSettled(start: () => void) {
-  const wait = Math.max(0, settledAt + SETTLE - performance.now())
-  setTimeout(() => requestAnimationFrame(start), wait)
-}
-
 /* One press of the toggle, however it arrives. */
 function press(button: HTMLElement, setTheme: (theme: Theme) => void) {
-  const from = swap ? swap.target : current()
-  const next: Theme = from === 'dark' ? 'light' : 'dark'
+  if (busy) return
+  const next: Theme = current() === 'dark' ? 'light' : 'dark'
   setTheme(next)
   remember(next)
-  // Mid-switch or about to start: the circle in hand takes the new wish.
-  if (swap) { swap.target = next; return }
-  const pending = { target: next }
-  swap = pending
-  whenSettled(() => settle(button, pending, FULL, setTheme))
+  reveal(button, next)
 }
 
-/* Play towards what the visitor wants now, or stop if that is already shown. */
-function settle(button: HTMLElement, wish: { target: Theme }, duration: number, setTheme: (theme: Theme) => void) {
-  swap = null
-  if (wish.target !== current()) { reveal(button, wish.target, duration, setTheme); return }
-  setTheme(current())
-  releaseFades()
-}
-
-function reveal(button: HTMLElement, next: Theme, duration: number, setTheme: (theme: Theme) => void) {
+function reveal(button: HTMLElement, next: Theme) {
   const commit = () => {
     freezeFades()
     applyTheme(next)
@@ -106,7 +79,6 @@ function reveal(button: HTMLElement, next: Theme, duration: number, setTheme: (t
   root.setProperty('--vt-x', `${x}px`)
   root.setProperty('--vt-y', `${y}px`)
   root.setProperty('--vt-r', `${radius}px`)
-  root.setProperty('--vt-dur', `${duration}ms`)
   /* The reveal works on a still snapshot of the old page, which would freeze
      the turning globe or cloth for the length of the circle. Lifting the 3D
      stage out of the snapshot as its own live layer keeps it moving, but only
@@ -122,20 +94,14 @@ function reveal(button: HTMLElement, next: Theme, duration: number, setTheme: (t
   stage?.style.setProperty('view-transition-name', 'theme-stage')
   nav?.style.setProperty('view-transition-name', 'theme-nav')
 
-  const mine = { target: next }
-  swap = mine
+  busy = true
   const transition = doc.startViewTransition(() => flushSync(commit))
   transition.ready.catch(() => { /* skipped: the page is already in the new theme */ })
   transition.finished.finally(() => {
     stage?.style.removeProperty('view-transition-name')
     nav?.style.removeProperty('view-transition-name')
-    settledAt = performance.now()
-    if (swap !== mine) return
-    // Pressed again while it ran: go on to what the visitor wants now.
-    if (mine.target !== current()) { whenSettled(() => settle(button, mine, FOLLOW_UP, setTheme)); return }
-    swap = null
-    setTheme(current())
     releaseFades()
+    setTimeout(() => { busy = false }, REST)
   })
 }
 

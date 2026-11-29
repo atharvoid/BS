@@ -113,10 +113,17 @@ Tabbing to a plate's link scrolls that plate into view. Where the photos came
 from is in `docs/redesign/IMAGE-CREDITS.md`; `scripts/photos.test.mjs` checks
 every named photo exists at its declared size.
 
-**Between pages**, a length of indigo cloth with the new page's name and a gold
-hem lifts off the page (`RouteVeil.tsx`). It plays after the new page has
-rendered (about 1.5 s in all), never takes a click, and is off for reduced
-motion. The craft sequence opts out of the site-wide text reveal
+**Between pages**, a length of indigo cloth with gold edges passes up over the
+screen (`RouteVeil.tsx`): it rises over the current page, the page changes
+under full cover while the new name settles on the cloth, then it leaves
+upward as the new page rises into place. Internal link clicks are taken at
+the document so the cover comes first; repeated clicks retarget it or bring
+it back from where it is. It lifts once the browser is free, and 3D scenes
+wait until it has gone (`veil-state.ts`). Off for reduced motion.
+
+**The theme switch** plays one circle at a time; presses during a circle are
+ignored, and the old snapshot is dropped at the circle's last instant so the
+browser's take-down can never flash the old theme. The craft sequence opts out of the site-wide text reveal
 (`data-text-reveal="off"`), which would otherwise flash its hidden numbers.
 
 ### Stable renders and performance
