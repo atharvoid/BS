@@ -79,27 +79,14 @@ function reveal(button: HTMLElement, next: Theme) {
   root.setProperty('--vt-x', `${x}px`)
   root.setProperty('--vt-y', `${y}px`)
   root.setProperty('--vt-r', `${radius}px`)
-  /* The reveal works on a still snapshot of the old page, which would freeze
-     the turning globe or cloth for the length of the circle. Lifting the 3D
-     stage out of the snapshot as its own live layer keeps it moving, but only
-     while some of it is on screen.
-
-     A lifted layer is drawn above the whole page, so the fixed nav is lifted
-     too: it is the later layer, so it stays on top of the globe instead of the
-     globe painting over the menu. It takes the same circle (dyehouse.css). */
-  const found = document.querySelector<HTMLElement>('.hero__stage, .page-hero__stage')
-  const area = found?.getBoundingClientRect()
-  const stage = area && area.bottom > 0 && area.top < innerHeight ? found : null
-  const nav = document.querySelector<HTMLElement>('.nav')
-  stage?.style.setProperty('view-transition-name', 'theme-stage')
-  nav?.style.setProperty('view-transition-name', 'theme-nav')
-
+  /* The whole page takes the circle as one layer. (Lifting the 3D stage and
+     the nav out as layers of their own kept the globe turning under the
+     circle, but Safari/iOS dropped the nav's semi-transparent links and
+     icons from a lifted layer, and the incoming side is live anyway.) */
   busy = true
   const transition = doc.startViewTransition(() => flushSync(commit))
   transition.ready.catch(() => { /* skipped: the page is already in the new theme */ })
   transition.finished.finally(() => {
-    stage?.style.removeProperty('view-transition-name')
-    nav?.style.removeProperty('view-transition-name')
     releaseFades()
     setTimeout(() => { busy = false }, REST)
   })

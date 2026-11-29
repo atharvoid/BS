@@ -219,13 +219,14 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--rule);
   color: var(--fg);
+  opacity: 0.82;
   cursor: pointer;
   flex: none;
-  transition: border-color 200ms var(--ease-out);
+  transition: opacity 200ms var(--ease-out);
 }
-.theme-toggle:hover { border-color: var(--control-border); }
+/* Just the icon: no ring. Hover brings it to full strength. */
+.theme-toggle:hover { opacity: 1; }
 .theme-toggle:focus-visible { outline: 2px solid var(--action-text); outline-offset: 3px; }
 
 .theme-toggle__icon { width: 20px; height: 20px; overflow: visible; }
@@ -260,8 +261,7 @@
 /* The old snapshot is fully covered by the end, so it goes at that instant.
    As the browser takes a finished transition down it can drop the new layer
    a frame before the old one; with nothing left in the old, nothing flashes. */
-::view-transition-old(root),
-::view-transition-old(theme-nav) { animation: theme-old-out 650ms step-end both; }
+::view-transition-old(root) { animation: theme-old-out 650ms step-end both; }
 @keyframes theme-old-out { to { opacity: 0; } }
 /* While the theme flips, colours change at once; only the toggle icon keeps
    its morph. Fades left on would start from the old theme's colours. */
@@ -269,22 +269,26 @@
 :root[data-theme-switching] *::before,
 :root[data-theme-switching] *::after { transition: none !important; }
 /* The circle's edge is feathered, so one theme melts into the other across
-   a soft band instead of being cut on a hard line. The registered property
-   is what lets the mask's radius animate. */
-@property --vt-edge {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-::view-transition-new(root),
-::view-transition-new(theme-nav) {
+   a soft band instead of being cut on a hard line. The mask is one fixed
+   soft-edged disc; only its size and position animate, which every engine
+   (Chrome, Firefox, Safari/iOS) interpolates natively. Animating the
+   gradient's radius instead needs a registered custom property, which
+   Firefox does not animate here: its switch was instant. */
+::view-transition-new(root) {
   --vt-feather: 140px;
-  mask-image: radial-gradient(circle at var(--vt-x, 100%) var(--vt-y, 0),
-    #000 calc(var(--vt-edge) - var(--vt-feather)), transparent var(--vt-edge));
+  --vt-d: calc(2 * (var(--vt-r, 150vmax) + var(--vt-feather)));
+  mask-image: radial-gradient(closest-side, #000 calc(100% - var(--vt-feather)), transparent);
+  mask-repeat: no-repeat;
 }
 @keyframes theme-reveal {
-  from { --vt-edge: 0px; }
-  to { --vt-edge: calc(var(--vt-r, 150vmax) + var(--vt-feather)); }
+  from {
+    mask-size: 0 0;
+    mask-position: var(--vt-x, 100%) var(--vt-y, 0);
+  }
+  to {
+    mask-size: var(--vt-d) var(--vt-d);
+    mask-position: calc(var(--vt-x, 100%) - var(--vt-d) / 2) calc(var(--vt-y, 0px) - var(--vt-d) / 2);
+  }
 }
 
 .nav__theme { display: flex; align-items: center; margin-left: 0.25rem; }
@@ -509,13 +513,14 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--rule);
   color: var(--fg);
+  opacity: 0.82;
   cursor: pointer;
   flex: none;
-  transition: border-color 200ms var(--ease-out);
+  transition: opacity 200ms var(--ease-out);
 }
-.sound-toggle:hover { border-color: var(--control-border); }
+/* Just the icon: no ring. Hover brings it to full strength. */
+.sound-toggle:hover { opacity: 1; }
 .sound-toggle:focus-visible { outline: 2px solid var(--action-text); outline-offset: 3px; }
 .sound-toggle__icon { width: 20px; height: 20px; overflow: visible; }
 .sound-toggle__speaker { fill: currentColor; }
@@ -763,18 +768,6 @@
 .area__kicker { font-family: var(--f-sans); font-size: var(--fs-small); letter-spacing: 0; text-transform: none; font-weight: 500; }
 /* A fieldset puts its legend above the padding, so space it with a margin. */
 .form .field--group { padding-top: 0; margin-top: clamp(1rem, 1.8vw, 1.35rem); }
-
-/* The globe or cloth rides through the theme reveal as a live layer (ThemeToggle). */
-::view-transition-group(theme-stage),
-::view-transition-new(theme-stage) { animation: none; }
-::view-transition-old(theme-stage) { display: none; }
-
-/* The nav is lifted above it and takes the same circle as the page. It is
-   fixed at the viewport's top-left, so the circle's coordinates line up. */
-::view-transition-group(theme-nav) { animation: none; }
-::view-transition-old(theme-nav),
-::view-transition-new(theme-nav) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(theme-nav) { animation: theme-reveal 650ms var(--ease-in-out) both; }
 
 /* Headings and <main> receive focus after navigation so screen readers land
    in the right place. They are not controls, so no focus ring. */

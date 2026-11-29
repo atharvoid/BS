@@ -121,8 +121,10 @@ the document so the cover comes first; repeated clicks retarget it or bring
 it back from where it is. It lifts once the browser is free, and 3D scenes
 wait until it has gone (`veil-state.ts`). Off for reduced motion.
 
-**The theme switch** spreads as a soft-edged circle (a feathered mask, not a
-hard clip), and the logo is the same gold in both themes. It plays one circle at a time; presses during a circle are
+**The theme switch** spreads as a soft-edged circle: a fixed feathered disc used
+as a mask, with only its size and position animated, so Chrome, Firefox and
+Safari/iOS all play it the same way (tested in each engine). The whole page is
+one layer; nothing is lifted out. The logo is the same gold in both themes. It plays one circle at a time; presses during a circle are
 ignored, and the old snapshot is dropped at the circle's last instant so the
 browser's take-down can never flash the old theme. The craft sequence opts out of the site-wide text reveal
 (`data-text-reveal="off"`), which would otherwise flash its hidden numbers.
