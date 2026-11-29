@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Stage } from '../three/Stage'
 import React from 'react'
 import { Arrow } from '../components/Nav'
-import { FOCUS_AREAS, REGION_IMAGES, smallPhoto } from '../content'
+import { FOCUS_AREAS, REGION_IMAGES, photoSrcSet, smallPhoto } from '../content'
 import { FabricBrief } from '../components/FabricBrief'
 import { EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
 
@@ -54,7 +54,7 @@ export default function Textiles() {
             {FOCUS_AREAS.map((area) => (
               <article className="area reveal" key={area.id}>
                 <div className={'area__weave area__weave--' + area.id} aria-hidden="true">
-                  <img className="area__photo" onLoad={(e) => { e.currentTarget.dataset.loaded = 'true' }} src={smallPhoto(REGION_IMAGES[area.id].src)} srcSet={`${smallPhoto(REGION_IMAGES[area.id].src)} 800w, ${REGION_IMAGES[area.id].src} 1600w`} sizes="(max-width: 760px) 100vw, 50vw" alt={REGION_IMAGES[area.id].alt} loading="lazy" decoding="async" width={800} height={533} />
+                  <img className="area__photo" onLoad={(e) => { e.currentTarget.dataset.loaded = 'true' }} src={smallPhoto(REGION_IMAGES[area.id].src)} srcSet={photoSrcSet(REGION_IMAGES[area.id].src, REGION_IMAGES[area.id].width)} sizes="(max-width: 760px) 100vw, 50vw" alt={REGION_IMAGES[area.id].alt} loading="lazy" decoding="async" width={800} height={533} />
                 </div>
                 <div className="area__text">
                   <p className="area__kicker">{area.kicker}</p>

@@ -43,10 +43,6 @@
   .footer a { min-height:44px; display:inline-flex; align-items:center; }
   .field { scroll-margin-top:90px; }
   .small,.eyebrow { font-size:max(.75rem,12px); }
-  /* The same three-second drawing now occupies only the header brand area. */
-  .intro-surface { display:none; }
-  .brand-intro { display:block; inset:auto; top:0; left:0; width:1px; height:1px; }
-  .intro-art { position:fixed; width:var(--intro-width); height:var(--intro-height); left:var(--intro-left); top:var(--intro-top); }
 }
 @media (max-height:479px) and (min-width:600px) {
   .hero__actions > .btn { width:auto; }

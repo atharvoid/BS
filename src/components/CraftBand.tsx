@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { CRAFT, getCategory, smallPhoto } from '../content'
+import { CRAFT, getCategory, photoSrcSet, smallPhoto } from '../content'
 import { Arrow } from './Nav'
 import '../styles/craft.css'
 
@@ -85,6 +85,11 @@ export function CraftBand() {
           last[i] = key
           plate.style.setProperty('--r', r.toFixed(4))
           plate.style.setProperty('--x', x.toFixed(4))
+          // A plate not yet arrived or fully gone is hidden outright, and only
+          // a plate in motion asks for its own compositing layers: on a phone,
+          // twenty-eight full-frame strip layers at once cost about 100 MB.
+          plate.toggleAttribute('data-off', r === 0 || x === 1)
+          plate.toggleAttribute('data-moving', (r > 0 && r < 1) || (x > 0 && x < 1))
         }
       })
       // The words change over at the midpoint of each hand-over.
@@ -155,8 +160,8 @@ export function CraftBand() {
                         <img
                           className="craft__img"
                           src={small}
-                          srcSet={`${small} ${half(item.width)}w, ${item.src} ${item.width}w`}
-                          sizes="(max-width: 900px) 100vw, 60vw"
+                          srcSet={photoSrcSet(item.src, item.width, half(item.width))}
+                          sizes="(max-width: 900px) 92vw, 55vw"
                           alt={slat.k === 0 ? item.alt : ''}
                           width={item.width}
                           height={item.height}

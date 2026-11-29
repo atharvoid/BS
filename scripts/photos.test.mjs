@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
-/* Every photograph the site names must exist, with the half-size "-small"
-   copy that srcset expects beside it. For the craft band, whose tiles declare
+/* Every photograph the site names must exist, with the "-small" and 1200px
+   "-md" copies that srcset (photoSrcSet) expects beside it. For the craft band, whose tiles declare
    their size to reserve space, the declared size must be the file's own. */
 
 const require = createRequire(import.meta.url)
@@ -12,6 +12,7 @@ const { loadImage } = require('@napi-rs/canvas')
 const content = readFileSync(new URL('../src/content.ts', import.meta.url), 'utf8')
 const file = (src) => new URL(`../public${src}`, import.meta.url)
 const small = (src) => src.replace(/\.webp$/, '-small.webp')
+const md = (src) => src.replace(/\.webp$/, '-md.webp')
 
 test('every photo in content.ts exists, with its -small copy', () => {
   const photos = [...new Set(content.match(/\/photos\/[a-z0-9-]+\.webp/g))]
@@ -20,6 +21,15 @@ test('every photo in content.ts exists, with its -small copy', () => {
     if (src.endsWith('-small.webp')) continue
     assert.ok(existsSync(file(src)), `${src} is missing`)
     assert.ok(existsSync(file(small(src))), `${small(src)} is missing`)
+    assert.ok(existsSync(file(md(src))), `${md(src)} is missing`)
+  }
+})
+
+test('-md copies are 1200px wide', async () => {
+  const photos = [...new Set(content.match(/\/photos\/[a-z0-9-]+\.webp/g))].filter((src) => !src.endsWith('-small.webp'))
+  for (const src of photos) {
+    const image = await loadImage(readFileSync(file(md(src))))
+    assert.equal(image.width, 1200, `${md(src)} is ${image.width}px wide`)
   }
 })
 

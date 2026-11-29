@@ -196,7 +196,8 @@
   margin-top: clamp(1rem, 2.5vh, 2rem);
 }
 .craft--seq .craft__frame { background: transparent; }
-.craft--seq .craft__slat { will-change: transform; }
+.craft--seq .craft__plate[data-off] { visibility: hidden; }
+.craft--seq .craft__plate[data-moving] .craft__slat { will-change: transform; }
 .craft--seq .craft__plate {
   --r: 0;
   position: absolute;

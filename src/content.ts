@@ -123,12 +123,18 @@ export const CATEGORY_IMAGES: Record<CategoryId, { src: string; alt: string; kin
 }
 
 export const REGION_IMAGES = {
-  'tamil-nadu': { src: '/photos/region-tamil-nadu.webp', alt: 'Folded indigo handloom cotton with a fine check' },
-  gujarat: { src: '/photos/region-gujarat.webp', alt: 'Folded block-printed cotton in bronze and rust' },
+  'tamil-nadu': { src: '/photos/region-tamil-nadu.webp', width: 1600, alt: 'Folded indigo handloom cotton with a fine check' },
+  gujarat: { src: '/photos/region-gujarat.webp', width: 1264, alt: 'Folded block-printed cotton in bronze and rust' },
 } as const
 
 /** The 800px version of a photo saved beside it, for srcset. */
 export const smallPhoto = (src: string) => src.replace(/\.webp$/, '-small.webp')
+
+/** srcset over the copies saved beside a photo: the small one (800px, or half
+ *  the original), the 1200px "-md" one and the original. With the middle size a
+ *  phone at 3x picks 1200px for a full-width picture instead of the original. */
+export const photoSrcSet = (src: string, width = 1600, smallWidth = 800) =>
+  `${smallPhoto(src)} ${smallWidth}w, ${src.replace(/\.webp$/, '-md.webp')} 1200w, ${src} ${width}w`
 
 export const IMAGE_CAPTION = 'Representative image, not a photograph of supplier stock.'
 

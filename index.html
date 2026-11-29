@@ -15,30 +15,30 @@
         } catch (e) {}
         document.documentElement.dataset.theme = theme
         if (theme === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#14110d')
+        // The italic display face sets only the home headline's second line,
+        // so only the home page asks for it early.
+        if (location.pathname === '/') {
+          var italic = document.createElement('link')
+          italic.rel = 'preload'
+          italic.as = 'font'
+          italic.type = 'font/woff2'
+          italic.crossOrigin = 'anonymous'
+          italic.href = '/fonts/fraunces-italic.woff2'
+          document.head.appendChild(italic)
+        }
       })()
     </script>
     <!--
-      The hero's headline is set in two Fraunces faces, roman and italic, both
-      above the fold on every page. With `font-display: swap` the browser paints
-      the fallback and re-lays the words out when each arrives; the italic lands
-      about 25 ms after the roman, so the title re-breaks twice. Asking for both
-      while the stylesheet is still parsing removes the second reflow rather
-      than hiding it.
-
-      Only these two are preloaded. The lede's Newsreader face and the mono face
-      are not above the fold on the pages that use them, and preloading five
-      faces would delay the render that matters.
+      Every page's headline is set in Fraunces roman, so it is preloaded here.
+      The home headline's italic line also uses Fraunces italic; the script
+      above preloads that face on the home page only, so the other pages do
+      not download 93 KB they never show. The lede's Newsreader face and the
+      mono face are not above the fold, and preloading them would delay the
+      render that matters.
     -->
     <link
       rel="preload"
       href="/fonts/fraunces-normal.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin="anonymous"
-    />
-    <link
-      rel="preload"
-      href="/fonts/fraunces-italic.woff2"
       as="font"
       type="font/woff2"
       crossorigin="anonymous"

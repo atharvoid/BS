@@ -89,11 +89,6 @@ export function LogoIntro() {
     const play = () => {
       finish()
       if (reduced.matches || typeof art.animate !== 'function') return
-      const box = headerLogo.getBoundingClientRect()
-      intro.style.setProperty('--intro-left', `${box.left}px`)
-      intro.style.setProperty('--intro-top', `${box.top}px`)
-      intro.style.setProperty('--intro-width', `${box.width}px`)
-      intro.style.setProperty('--intro-height', `${box.height}px`)
       intro.hidden = false
       intro.setAttribute('aria-hidden', matchMedia(COMPACT_QUERY).matches ? 'true' : 'false')
       intro.dataset.state = 'drawing'
@@ -145,7 +140,10 @@ export function LogoIntro() {
         listen(window, 'keydown', (event) => {
           if (['Escape', 'Tab', 'PageDown', 'ArrowDown', ' '].includes((event as KeyboardEvent).key)) finish()
         }, true)
-        listen(window, 'resize', finish)
+        // Only a real layout change ends it. On phones, scrolling to the top
+        // brings the address bar back, which fires resize with the same width.
+        const startWidth = window.innerWidth
+        listen(window, 'resize', () => { if (window.innerWidth !== startWidth) finish() })
         listen(reduced, 'change', finish)
       } catch {
         finish()

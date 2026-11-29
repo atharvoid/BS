@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { CATEGORY_JOURNEY, IMAGE_CAPTION, smallPhoto } from '../content'
+import { CATEGORY_JOURNEY, IMAGE_CAPTION, photoSrcSet, smallPhoto } from '../content'
 import { Arrow } from './Nav'
 import { Lightbox, type LightboxImage } from './Lightbox'
 import { playSound } from './click-sound'
@@ -112,7 +112,7 @@ export function SwatchBook() {
               >
                 <div className="vat__art" aria-hidden="true">
                   <img className="vat__img vat__img--dyed" onLoad={markLoaded} src={photo} alt="" loading="lazy" decoding="async" width={800} height={533} />
-                  <img className="vat__img vat__img--true" onLoad={markLoaded} src={photo} srcSet={`${photo} 800w, ${item.image.src} 1600w`} sizes="(max-width: 760px) 100vw, 46vw" alt="" loading="lazy" decoding="async" width={800} height={533} />
+                  <img className="vat__img vat__img--true" onLoad={markLoaded} src={photo} srcSet={photoSrcSet(item.image.src)} sizes="(max-width: 760px) 100vw, 46vw" alt="" loading="lazy" decoding="async" width={800} height={533} />
                   <span className="vat__shade" />
                 </div>
 
