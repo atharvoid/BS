@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from 'react-router-dom'
 import { COMPACT_QUERY } from '../three/render-policy'
 import { Logo } from './Logo'
 import { globeEntrance, setGlobeEntrance, setIntroPhase } from './intro-state'
+import { veilActive } from './veil-state'
 
 const DRAW = 1250
 const FILL_AT = 1000
@@ -19,7 +20,9 @@ export function LogoIntro() {
   const navigated = React.useRef(false)
   const host = React.useRef<HTMLDivElement>(null)
 
-  React.useEffect(() => {
+  /* A layout effect, so on arrival from another page (the logo click) the
+     opening covers before the home page is ever painted. */
+  React.useLayoutEffect(() => {
     if (key !== initialKey.current) navigated.current = true
     const intro = host.current
     const brand = document.querySelector<HTMLAnchorElement>('.nav .brand')
@@ -160,7 +163,9 @@ export function LogoIntro() {
     brand.addEventListener('click', replay)
     // Back restores an existing reading position. It must not put a new
     // opening curtain over that chapter or rewind a direct section entry.
-    if (!hash && (!navigated.current || navigationType !== 'POP')) play()
+    // When the page-change cloth already covers the arrival, the cloth is the
+    // transition; a second opening under it would clash with its lift.
+    if (!hash && !veilActive() && (!navigated.current || navigationType !== 'POP')) play()
     return () => {
       brand.removeEventListener('click', replay)
       finish()

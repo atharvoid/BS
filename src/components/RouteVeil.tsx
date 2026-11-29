@@ -58,6 +58,8 @@ export function RouteVeil() {
   const phase = React.useRef<'idle' | 'rising' | 'covered' | 'leaving'>('idle')
   const destination = React.useRef('')
   const first = React.useRef(true)
+  /* The next page change belongs to the logo's opening, not the cloth. */
+  const passing = React.useRef(false)
 
   const clothAt = () => {
     const cloth = veil.current!
@@ -143,6 +145,10 @@ export function RouteVeil() {
       // Same page (a section link, or the logo on the home page): no cloth.
       if (url.pathname === location.pathname) return
       if (reduced() || !veil.current || typeof veil.current.animate !== 'function') return
+      // The logo going home: its own opening (LogoIntro) is the page change,
+      // so the cloth stays away rather than playing over it. Mid-cover, the
+      // click still only retargets the cloth.
+      if (url.pathname === '/' && link.matches('.nav .brand') && (phase.current === 'idle' || phase.current === 'leaving')) { passing.current = true; return }
       event.preventDefault()
       destination.current = url.pathname + url.search + url.hash
       if (phase.current === 'rising') { showName(url.pathname, 0); return }
@@ -163,6 +169,7 @@ export function RouteVeil() {
   /* After the page has changed. */
   React.useLayoutEffect(() => {
     if (first.current) { first.current = false; return }
+    if (passing.current) { passing.current = false; return }
     const cloth = veil.current
     if (!cloth || typeof cloth.animate !== 'function' || reduced()) return
     if (phase.current === 'covered') { leave(); return }
