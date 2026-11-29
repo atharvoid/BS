@@ -79,14 +79,22 @@ function reveal(button: HTMLElement, next: Theme) {
   root.setProperty('--vt-x', `${x}px`)
   root.setProperty('--vt-y', `${y}px`)
   root.setProperty('--vt-r', `${radius}px`)
-  /* The whole page takes the circle as one layer. (Lifting the 3D stage and
-     the nav out as layers of their own kept the globe turning under the
-     circle, but Safari/iOS dropped the nav's semi-transparent links and
-     icons from a lifted layer, and the incoming side is live anyway.) */
+  /* The page takes the circle as one layer, except the globe. The circle
+     reveals a live new page over a frozen picture of the old one, so a globe
+     left in the page would stand still outside the circle until it finished.
+     The globe is lifted out as a layer of its own instead (dyehouse.css): the
+     old picture of it is dropped and the live canvas keeps turning, never
+     clipped by the circle. It is transparent and the same in both themes, so
+     nothing about it needs to change colour. The nav stays in the page layer:
+     Safari/iOS dropped its semi-transparent links and icons from a lifted
+     layer. */
   busy = true
+  const rootEl = document.documentElement
+  rootEl.dataset.themeLift = ''
   const transition = doc.startViewTransition(() => flushSync(commit))
   transition.ready.catch(() => { /* skipped: the page is already in the new theme */ })
   transition.finished.finally(() => {
+    delete rootEl.dataset.themeLift
     releaseFades()
     setTimeout(() => { busy = false }, REST)
   })

@@ -263,6 +263,14 @@
    a frame before the old one; with nothing left in the old, nothing flashes. */
 ::view-transition-old(root) { animation: theme-old-out 650ms step-end both; }
 @keyframes theme-old-out { to { opacity: 0; } }
+/* The globe rides above the circle as its own live layer (ThemeToggle.tsx).
+   Its old picture is dropped at once, so the frozen frame never shows, and
+   the new layer is not masked: the globe keeps turning through the switch. */
+:root[data-theme-lift] .hero__canvas,
+:root[data-theme-lift] .page-hero__canvas { view-transition-name: globe-lift; }
+::view-transition-group(globe-lift) { animation: none; }
+::view-transition-old(globe-lift) { display: none; }
+::view-transition-new(globe-lift) { animation: none; mask-image: none; -webkit-mask-image: none; mix-blend-mode: normal; }
 /* While the theme flips, colours change at once; only the toggle icon keeps
    its morph. Fades left on would start from the old theme's colours. */
 :root[data-theme-switching] *:not(.theme-toggle__body, .theme-toggle__shadow, .theme-toggle__rays),
