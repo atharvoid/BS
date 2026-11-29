@@ -252,9 +252,11 @@
 /* The page change spreads out as a circle from the button. */
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-/* both: a circle sent back by a second click holds at nothing until the
-   switch ends, instead of springing open for a frame (ThemeToggle). */
-::view-transition-new(root) { animation: theme-reveal 650ms var(--ease-in-out) both; }
+/* both: the circle holds at nothing until it starts and stays open until
+   the transition ends. (A resting clip on the pseudo-element is wrong here:
+   it takes over for the frame between the animation ending and the
+   transition being removed, and the old theme blinks back.) */
+::view-transition-new(root) { animation: theme-reveal var(--vt-dur, 650ms) var(--ease-in-out) both; }
 /* While the theme flips, colours change at once; only the toggle icon keeps
    its morph. Fades left on would start from the old theme's colours. */
 :root[data-theme-switching] *:not(.theme-toggle__body, .theme-toggle__shadow, .theme-toggle__rays),
@@ -752,7 +754,7 @@
 ::view-transition-group(theme-nav) { animation: none; }
 ::view-transition-old(theme-nav),
 ::view-transition-new(theme-nav) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(theme-nav) { animation: theme-reveal 650ms var(--ease-in-out) both; }
+::view-transition-new(theme-nav) { animation: theme-reveal var(--vt-dur, 650ms) var(--ease-in-out) both; }
 
 /* Headings and <main> receive focus after navigation so screen readers land
    in the right place. They are not controls, so no focus ring. */

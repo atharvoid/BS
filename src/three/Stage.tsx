@@ -3,6 +3,7 @@ import { useCompactLayout } from '../components/useCompactLayout'
 import { webglAvailable } from './webgl'
 import React from 'react'
 import { introActive, isGlobeHeld, onIntroChange } from '../components/intro-state'
+import { onVeilChange, veilActive } from '../components/veil-state'
 import { SceneContext } from './SceneSession'
 import { releasePerformance, useSceneStill, watchPerformance } from './performance'
 
@@ -171,6 +172,8 @@ export function Stage({
   const [pageVisible, setPageVisible] = React.useState(!document.hidden)
   const compact = useCompactLayout()
   const openingHold = React.useSyncExternalStore(onIntroChange, continuous ? isGlobeHeld : introActive, () => false)
+  // While the page-change veil covers the page, the scene waits (veil-state.ts).
+  const veiled = React.useSyncExternalStore(onVeilChange, veilActive, () => false)
   const [drawn, setDrawn] = React.useState(false)
   /* The still image leaves by fading, not by vanishing. The live scene is
      drawn underneath first, so the hand-over is a short dissolve: if the
@@ -323,7 +326,7 @@ export function Stage({
       <div ref={host} className={className} style={style} data-webgl={ok}>
         {!posterGone && (posterWhileLoading || !ok || failed || dead.current) && <div className="scene-poster" data-leaving={drawn}>{fallback}</div>}
         {ok ? (
-          near && mounted ? (
+          near && mounted && !veiled ? (
             <Boundary onError={onError}>
               <LiveContext.Provider value={{ visible: visible && pageVisible, still, z, fov, onContextLost, onReady }}>
                 <React.Suspense fallback={null} key={remount}>

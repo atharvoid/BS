@@ -86,7 +86,10 @@ function ScrollManager() {
         const destination = el.querySelector<HTMLElement>('h1, h2, h3') ?? el
         destination.tabIndex = -1
         destination.focus({ preventScroll: true })
-        el.scrollIntoView({ behavior: 'instant', block: 'start' })
+        // Within the same page (Products on the home page) glide there; on
+        // arrival from another page the veil covers the jump, so go at once.
+        const glide = !changedRoute && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        el.scrollIntoView({ behavior: glide ? 'smooth' : 'instant', block: 'start' })
         return
       }
     }
