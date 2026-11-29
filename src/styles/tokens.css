@@ -145,11 +145,11 @@
   /* Form errors: madder, printed for its ground (6.9:1 on cotton). */
   --error: #9c3a2d;
 
-  /* The logo is gold. On cotton the original gold (#dabc72) measures 1.55:1,
-     so light mode prints a deeper shade of the same gold (3.4:1). */
+  /* The logo is the same gold in both themes, so it never changes colour
+     when the theme switches. */
   --gold: #dabc72;
   --gold-on-light: #9a7a2c;
-  --logo: var(--gold-on-light);
+  --logo: var(--gold);
 
   color-scheme: light;
 }
