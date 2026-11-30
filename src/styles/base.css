@@ -189,7 +189,8 @@ input, textarea, select {
   border-radius: 100px;
   overflow: hidden;
   isolation: isolate;
-  transition: color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+  transition: color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out),
+    scale 460ms var(--ease-spring);
   will-change: transform;
 }
 

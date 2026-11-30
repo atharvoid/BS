@@ -17,6 +17,8 @@ const ACTION = 'a, button, [role="tab"], [data-cursor="action"]'
 const DISC = 60
 const DRAG_DISC = 56
 const RING = 18
+/** How long the page must be still before the menu targets are measured. */
+const SETTLE_MS = 140
 
 /** Which kind of ground the pointer is over: dark or light.
 
@@ -83,6 +85,10 @@ export function Cursor() {
     let raf = 0
     let previousTime = 0
     let disposed = false
+    /* When the page last changed under the pointer, and the timer that
+       measures once it has been still for a moment. */
+    let dirtiedAt = -Infinity
+    let settleWake = 0
 
     const conceal = () => {
       root.classList.remove('has-custom-cursor')
@@ -128,7 +134,19 @@ export function Cursor() {
           conceal()
           return
         }
-        if (geometryDirty) measure()
+        /* The menu targets are measured once things have settled, not in the
+           middle of a scroll, a panel opening or a transition: measuring
+           forces the browser to lay out the page there and then, which cost a
+           frame each time on a mid-range laptop. Until they are measured
+           again the ring simply does not lean towards a menu item. */
+        if (geometryDirty) {
+          if (time - dirtiedAt >= SETTLE_MS) measure()
+          else {
+            targets = []
+            nearId = null
+            if (!settleWake) settleWake = window.setTimeout(() => { settleWake = 0; wake() }, SETTLE_MS + 10)
+          }
+        }
         const hit = document.elementFromPoint(x, y) as HTMLElement | null
         const selection = window.getSelection()
         if (selection && !selection.isCollapsed) {
@@ -261,7 +279,7 @@ export function Cursor() {
       }
       wake()
     }
-    const invalidate = () => { geometryDirty = true; wake() }
+    const invalidate = () => { geometryDirty = true; dirtiedAt = performance.now(); wake() }
     const refresh = () => {
       if (raf) cancelAnimationFrame(raf)
       geometryDirty = true
@@ -305,6 +323,7 @@ export function Cursor() {
 
     return () => {
       disposed = true
+      window.clearTimeout(settleWake)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerdown', move)
       window.removeEventListener('click', logoClick)

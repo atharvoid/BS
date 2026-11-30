@@ -25,6 +25,13 @@
   background: var(--ink);
 }
 
+/* While the logo draws, the cover hides the whole page, but the browser
+   would still paint it underneath, and on a mid-range laptop that painting
+   took whole frames from the drawing (which runs on the main thread). The page
+   keeps its layout; it is only not painted until the logo starts its flight,
+   which runs off the main thread and does not mind the work. */
+:root[data-intro-phase='drawing'] :is(#main, .footer) { visibility: hidden; }
+
 /* The header holds its place but shows nothing until the mark lands there. */
 :root[data-intro-active='true'] .nav .brand-logo { visibility: hidden; }
 

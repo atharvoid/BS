@@ -87,20 +87,34 @@
    travels its full height, alternate strips in opposite directions, and the
    picture inside it moves a little slower than the strip for depth. */
 .craft__slat {
-  --in: clamp(0, var(--r) * 1.7 - var(--o) * 0.7, 1);
-  --out: clamp(0, var(--x) * 1.7 - var(--o) * 0.7, 1);
+  /* Each strip's own share of the hand-over, 0 to 1 ... */
+  --in-t: clamp(0, var(--r) * 1.7 - var(--o) * 0.7, 1);
+  --out-t: clamp(0, var(--x) * 1.7 - var(--o) * 0.7, 1);
+  /* ... eased on its own (smoothstep), so every strip sets off softly and
+     settles softly instead of starting and stopping at full speed. */
+  --in: calc(var(--in-t) * var(--in-t) * (3 - 2 * var(--in-t)));
+  --out: calc(var(--out-t) * var(--out-t) * (3 - 2 * var(--out-t)));
   --travel: calc((1 - var(--in)) - var(--out));
   position: absolute;
   inset: 0;
   overflow: hidden;
-  transform: translateY(calc(var(--travel) * 101% * var(--dir)));
+  transform: translate3d(0, calc(var(--travel) * 101% * var(--dir)), 0);
 }
+/* The picture inside each strip lags its strip a little for depth, settles
+   from a slight push-in as it arrives, and drifts slowly while its plate is
+   on screen (--d, -1 to 1), so the photograph is never quite still while the
+   page moves. The scale keeps the drift inside the frame. */
 .craft__img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   transform: translateY(calc(var(--travel) * -28% * var(--dir)));
+}
+.craft--seq .craft__img {
+  transform:
+    translate3d(0, calc(var(--travel) * -28% * var(--dir) + var(--d, 0) * -2.2%), 0)
+    scale(calc(1.06 + (1 - var(--in)) * 0.1 + var(--out) * 0.05));
 }
 .craft__words {
   grid-column: 9 / span 4;
@@ -197,7 +211,8 @@
 }
 .craft--seq .craft__frame { background: transparent; }
 .craft--seq .craft__plate[data-off] { visibility: hidden; }
-.craft--seq .craft__plate[data-moving] .craft__slat { will-change: transform; }
+.craft--seq .craft__plate[data-moving] .craft__slat,
+.craft--seq .craft__plate[data-moving] .craft__img { will-change: transform; }
 .craft--seq .craft__plate {
   --r: 0;
   position: absolute;
@@ -255,7 +270,8 @@
   .craft--seq .craft__track { height: auto; }
   .craft--seq .craft__stage { position: static; height: auto; overflow: visible; display: block; }
   .craft--seq .craft__plates { display: grid; padding-block: 2rem var(--section-y); }
-  .craft--seq .craft__plate { position: static; --r: 1 !important; --x: 0 !important; }
+  .craft--seq .craft__plate { position: static; --r: 1 !important; --x: 0 !important; --d: 0 !important; }
+  .craft--seq .craft__img { transform: none; }
   .craft--seq .craft__words > p > span,
   .craft--seq .craft__words > h3 > span,
   .craft--seq .craft__num { transform: none; opacity: 1; }

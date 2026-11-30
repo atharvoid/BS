@@ -1403,6 +1403,19 @@ fieldset .field__label { float: none; }
   will-change: transform;
 }
 .veil[hidden] { display: none; }
+/* The logo's way home: the page fades to the opening's ground first
+   (RouteVeil). The same colour as .intro-surface, so the hand-over to the
+   opening cannot be seen. */
+.ink-cover {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: var(--cotton);
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+.ink-cover[hidden] { display: none; }
 .veil__name {
   font-family: var(--f-display);
   font-variation-settings: var(--fraunces-tight);

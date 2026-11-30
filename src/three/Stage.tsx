@@ -172,6 +172,15 @@ export function Stage({
   const [pageVisible, setPageVisible] = React.useState(!document.hidden)
   const compact = useCompactLayout()
   const openingHold = React.useSyncExternalStore(onIntroChange, continuous ? isGlobeHeld : introActive, () => false)
+  /* The globe's first start waits until the logo has drawn itself. The
+     drawing is animated on the main thread, and starting the scene there
+     (running the three.js module, building the globe, compiling its shaders)
+     took over 100 ms of it at a time, so the logo stuttered as it drew. The
+     flight into the header and the reveal after it run off the main thread,
+     so the scene can start under them without either one noticing. Once the
+     scene has started it stays; a replayed opening only holds it still. */
+  const [started, setStarted] = React.useState(false)
+  const introHold = continuous && openingHold && !started
   // While the page-change veil covers the page, the scene waits (veil-state.ts).
   const veiled = React.useSyncExternalStore(onVeilChange, veilActive, () => false)
   const [drawn, setDrawn] = React.useState(false)
@@ -321,12 +330,15 @@ export function Stage({
     return () => window.removeEventListener('scroll', onScroll)
   }, [measureVisibility, stableVisual, compact])
 
+  const sceneOn = ok && near && mounted && !veiled && !introHold
+  React.useEffect(() => { if (sceneOn) setStarted(true) }, [sceneOn])
+
   return (
     <SceneContext.Provider value={session}>
       <div ref={host} className={className} style={style} data-webgl={ok}>
         {!posterGone && (posterWhileLoading || !ok || failed || dead.current) && <div className="scene-poster" data-leaving={drawn}>{fallback}</div>}
         {ok ? (
-          near && mounted && !veiled ? (
+          sceneOn ? (
             <Boundary onError={onError}>
               <LiveContext.Provider value={{ visible: visible && pageVisible, still, z, fov, onContextLost, onReady }}>
                 <React.Suspense fallback={null} key={remount}>

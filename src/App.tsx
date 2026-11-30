@@ -46,12 +46,17 @@ function ScrollManager() {
 
   React.useEffect(() => {
     let raf = 0
+    /* The progress thread's own transform is written, not a custom property
+       on <html>: a property set on the root restyles every element on the
+       page, and that ran on every scroll frame (about a third of each frame
+       while scrolling the craft sequence on a mid-range laptop). */
+    const bar = document.querySelector<HTMLElement>('.progress')
     const update = () => {
       raf = 0
       scroll.current = window.scrollY
       const max = document.documentElement.scrollHeight - window.innerHeight
       const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
-      document.documentElement.style.setProperty('--progress', p.toFixed(4))
+      if (bar) bar.style.transform = `scaleX(${p.toFixed(4)})`
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)

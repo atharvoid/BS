@@ -43,8 +43,12 @@ const SLATS = Array.from({ length: SLAT_COUNT }, (_, k) => {
   }
 })
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
-/** Eases each hand-over in and out, so a photograph starts and settles gently. */
-const ease = (t: number) => t * t * (3 - 2 * t)
+/** How quickly the sequence catches up with the scroll (time constant, ms). */
+const FOLLOW_MS = 150
+/* A plate is on screen from about s = i + 0.63 to i + 1.69 and fully at rest
+   from i + 1 to i + 1.38; its drift is centred on that stretch. */
+const HOLD_MID = 1.16
+const HOLD_HALF = 0.55
 
 export function CraftBand() {
   const track = React.useRef<HTMLDivElement>(null)
@@ -66,30 +70,41 @@ export function CraftBand() {
     const last = new Array<string>(N).fill('')
     let raf = 0
     let current = -1
+    /* The sequence follows the scroll through a soft spring rather than
+       jumping with it. A mouse wheel moves the page in notches of about a
+       tenth of a screen, so a picture tied straight to the scroll position
+       moved in visible steps; eased towards it, the same notches become one
+       continuous glide. A big jump (a keyboard shortcut, a link) is taken at
+       once rather than played through. */
+    let shown: number | null = null
+    let then = 0
 
-    const update = () => {
-      raf = 0
-      const vh = window.innerHeight
-      // Viewports scrolled since the top of the track reached the bottom of
-      // the screen. The stage pins at s = 1 and plate i owns s in [i, i + 1).
-      const s = (vh - el.getBoundingClientRect().top) / vh
+    const draw = (s: number) => {
       // Each hand-over is sequential: the leaving plate clears in the first
       // part of the window, the arriving one comes in during the last part,
-      // so two photographs never sit on top of each other half-faded.
+      // so two photographs never sit on top of each other half-faded. The
+      // strips ease themselves (craft.css), so these stay linear.
       const span = (i: number) => clamp((s - i - (1 - ENTER)) / ENTER)
       plates.forEach((plate, i) => {
-        const r = i === 0 ? ease(span(0)) : ease(clamp((span(i) - 0.4) / 0.6))
-        const x = i === N - 1 ? 0 : ease(clamp(span(i + 1) / 0.5))
-        const key = `${r.toFixed(4)}|${x.toFixed(4)}`
+        const r = i === 0 ? span(0) : clamp((span(i) - 0.4) / 0.6)
+        const x = i === N - 1 ? 0 : clamp(span(i + 1) / 0.5)
+        // Where the plate is within its time on screen, -1 to 1: the
+        // photograph drifts through it slowly, so a held plate is never
+        // frozen while the page is moving.
+        const d = Math.max(-1, Math.min(1, (s - i - HOLD_MID) / HOLD_HALF))
+        const off = r === 0 || x === 1
+        const key = off ? 'off' : `${r.toFixed(4)}|${x.toFixed(4)}|${d.toFixed(3)}`
         if (key !== last[i]) {
           last[i] = key
+          // A plate not yet arrived or fully gone is hidden outright, and only
+          // a plate on screen asks for its own compositing layers: on a phone,
+          // twenty-eight full-frame strip layers at once cost about 100 MB.
+          plate.toggleAttribute('data-off', off)
+          plate.toggleAttribute('data-moving', !off)
+          if (off) return
           plate.style.setProperty('--r', r.toFixed(4))
           plate.style.setProperty('--x', x.toFixed(4))
-          // A plate not yet arrived or fully gone is hidden outright, and only
-          // a plate in motion asks for its own compositing layers: on a phone,
-          // twenty-eight full-frame strip layers at once cost about 100 MB.
-          plate.toggleAttribute('data-off', r === 0 || x === 1)
-          plate.toggleAttribute('data-moving', (r > 0 && r < 1) || (x > 0 && x < 1))
+          plate.style.setProperty('--d', d.toFixed(3))
         }
       })
       // The words change over at the midpoint of each hand-over.
@@ -99,8 +114,29 @@ export function CraftBand() {
         setActive(best)
       }
     }
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update) }
-    update()
+
+    const frame = (now: number) => {
+      raf = 0
+      const vh = window.innerHeight
+      // Viewports scrolled since the top of the track reached the bottom of
+      // the screen. The stage pins at s = 1 and plate i owns s in [i, i + 1).
+      const target = (vh - el.getBoundingClientRect().top) / vh
+      const dt = Math.min(64, Math.max(1, now - then))
+      then = now
+      if (shown === null || Math.abs(target - shown) > 1.2) shown = target
+      else {
+        shown += (target - shown) * (1 - Math.exp(-dt / FOLLOW_MS))
+        if (Math.abs(target - shown) < 0.0005) shown = target
+      }
+      draw(shown)
+      if (shown !== target) raf = requestAnimationFrame(frame)
+    }
+    const onScroll = () => {
+      if (raf) return
+      then = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
+    frame(performance.now())
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => {

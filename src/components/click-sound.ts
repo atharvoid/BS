@@ -15,7 +15,9 @@
  * One switch for all of it: the speaker button in the header. On by
  * default; muting is remembered. Never sounds while typing in a text field. */
 
-import { startAmbient, stopAmbient } from './ambient'
+import { ambientReady, prepareAmbient, startAmbient, stopAmbient } from './ambient'
+import { introActive } from './intro-state'
+import { veilActive } from './veil-state'
 
 const KEY = 'bs-sound'
 let ctx: AudioContext | null = null
@@ -30,12 +32,18 @@ export function soundOn(): boolean {
 export function setSound(on: boolean) {
   try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* storage blocked */ }
   listeners.forEach((l) => l())
-  const ac = audio()
-  if (!ac || !out) return
-  if (on) {
-    if (ac.state === 'suspended') void ac.resume()
-    startAmbient(ac, out)
-  } else stopAmbient()
+  if (!on && !ctx) return
+  const apply = () => {
+    const ac = audio()
+    if (!ac || !out) return
+    if (on) {
+      if (ac.state === 'suspended') void ac.resume()
+      startAmbient(ac, out)
+    } else stopAmbient()
+  }
+  // The icon answers the press first; the engine catches up a frame later.
+  if (ctx && (!on || ambientReady())) apply()
+  else afterPaint(apply)
 }
 
 export function onSoundChange(listener: () => void) {
@@ -72,10 +80,78 @@ function envelope(ac: AudioContext, t: number, peak: number, attack: number, rel
   return g
 }
 
+/* Starting the audio engine is slow: opening the device takes about 45 ms on
+   a fast desktop and three or four times that on a mid-range laptop, and the
+   music's reverb adds another 35 ms. Done inside the first press, that froze
+   whatever the press had just started (the first product vat opened with a
+   visible hitch). So the engine is started while the page is idle, before
+   anyone presses anything, and a press only has to resume it. A press that
+   arrives first still never waits: the sound plays a frame later instead. */
+type IdleWindow = Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }
+
+/** Run `fn` once the frame the current input produced has been painted. */
+function afterPaint(fn: () => void) {
+  requestAnimationFrame(() => { setTimeout(fn, 0) })
+}
+
+function whenIdle(fn: () => void, timeout: number) {
+  const w = window as IdleWindow
+  if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout })
+  else setTimeout(fn, 1)
+}
+
+/* "Idle" to the browser only means no task is queued, and the opening, a
+   page change or an opening vat can all be mid-animation then. Each step of
+   the warm-up blocks the page for a moment, so it waits for a genuinely
+   quiet one: nothing animating, no opening or page change on screen, and no
+   press, key or scroll for a little while. */
+let lastInput = 0
+const QUIET_AFTER_INPUT_MS = 1200
+
+function quiet() {
+  if (document.hidden || introActive() || veilActive()) return false
+  if (performance.now() - lastInput < QUIET_AFTER_INPUT_MS) return false
+  return !document.getAnimations().some((a) =>
+    a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
+}
+
+/** Run `fn` in the next quiet moment (checked about once a second). */
+function whenQuiet(fn: () => void) {
+  const attempt = () => whenIdle(() => {
+    if (quiet()) fn()
+    else setTimeout(attempt, 900)
+  }, 3000)
+  setTimeout(attempt, 900)
+}
+
+let warmScheduled = false
+/** Prepare the engine and the music in quiet moments after the page loads. */
+function warmAudio() {
+  if (warmScheduled) return
+  warmScheduled = true
+  const mark = () => { lastInput = performance.now() }
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart']) {
+    window.addEventListener(type, mark, { passive: true, capture: true })
+  }
+  const start = () => whenQuiet(() => {
+    if (!soundOn()) { warmScheduled = false; return }
+    const ac = audio()
+    if (!ac || !out) return
+    // The music's room in a separate quiet moment, not the same one.
+    whenQuiet(() => { if (out) prepareAmbient(ac, out) })
+  })
+  if (document.readyState === 'complete') start()
+  else window.addEventListener('load', start, { once: true })
+}
+
 /** Play one interface sound. `force` plays even when muted (to confirm unmuting). */
 export function playSound(kind: Sound = 'tick', force = false) {
   if (!force && !soundOn()) return
   if (document.hidden) return
+  if (!ctx) {
+    afterPaint(() => { if (audio()) playSound(kind, force) })
+    return
+  }
   const ac = audio()
   if (!ac || !out || !noise) return
   if (ac.state === 'suspended') void ac.resume()
@@ -190,12 +266,20 @@ export function installClickSound() {
   let musicStarted = false
   const startMusic = () => {
     if (musicStarted || !soundOn()) return
-    const ac = audio()
-    if (!ac || !out) return
     musicStarted = true
-    if (ac.state === 'suspended') void ac.resume()
-    startAmbient(ac, out)
+    const begin = () => {
+      const ac = audio()
+      if (!ac || !out) { musicStarted = false; return }
+      if (ac.state === 'suspended') void ac.resume()
+      // Ready (the usual case): starts at once. Not yet built: build it once
+      // the press has been answered, and start then.
+      if (ambientReady()) startAmbient(ac, out)
+      else afterPaint(() => whenIdle(() => { if (out && soundOn()) startAmbient(ac, out) }, 1500))
+    }
+    if (ctx) begin()
+    else afterPaint(begin)
   }
+  warmAudio()
   const unsubscribe = onSoundChange(() => { if (!soundOn()) musicStarted = false })
 
   const fire = (target: Element | null) => {

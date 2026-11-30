@@ -36,9 +36,11 @@ function makeReverb(ac: AudioContext) {
   const seconds = 3.5
   const length = Math.floor(ac.sampleRate * seconds)
   const impulse = ac.createBuffer(2, length, ac.sampleRate)
+  const step = 1 / length
   for (let ch = 0; ch < 2; ch++) {
     const data = impulse.getChannelData(ch)
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3)
+    // (1 - i/length)^3 by multiplication; Math.pow was most of the cost.
+    for (let i = 0; i < length; i++) { const r = 1 - i * step; data[i] = (Math.random() * 2 - 1) * r * r * r }
   }
   const conv = ac.createConvolver()
   conv.buffer = impulse
@@ -105,6 +107,17 @@ function schedule(ac: AudioContext) {
     chordIndex++
     nextChord += CHORD_EVERY_S
   }
+}
+
+/** Whether the music's graph (and its reverb) has been built. */
+export function ambientReady() {
+  return master !== null
+}
+
+/** Build the music's graph ahead of time, without starting it. */
+export function prepareAmbient(ac: AudioContext, destination: AudioNode) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!master) build(ac, destination)
 }
 
 export function startAmbient(ac: AudioContext, destination: AudioNode) {

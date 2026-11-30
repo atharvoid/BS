@@ -60,6 +60,8 @@ export function RouteVeil() {
   const first = React.useRef(true)
   /* The next page change belongs to the logo's opening, not the cloth. */
   const passing = React.useRef(false)
+  /* Ink that covers the page while the logo's way home is built. */
+  const inkCover = React.useRef<HTMLDivElement>(null)
 
   const clothAt = () => {
     const cloth = veil.current!
@@ -142,13 +144,33 @@ export function RouteVeil() {
       if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return
       const url = new URL(link.href, location.href)
       if (url.origin !== location.origin) return
+      // While the ink covers the way home, that is where the page is going.
+      if (inkCover.current && !inkCover.current.hidden) { event.preventDefault(); return }
       // Same page (a section link, or the logo on the home page): no cloth.
       if (url.pathname === location.pathname) return
       if (reduced() || !veil.current || typeof veil.current.animate !== 'function') return
       // The logo going home: its own opening (LogoIntro) is the page change,
       // so the cloth stays away rather than playing over it. Mid-cover, the
       // click still only retargets the cloth.
-      if (url.pathname === '/' && link.matches('.nav .brand') && (phase.current === 'idle' || phase.current === 'leaving')) { passing.current = true; return }
+      if (url.pathname === '/' && link.matches('.nav .brand') && (phase.current === 'idle' || phase.current === 'leaving')) {
+        /* Building the home page takes a moment (80 ms on a fast desktop,
+           over 300 ms on a mid-range laptop), and until it is built nothing
+           can move: the press looked ignored, then the opening began with a
+           jolt. So the screen first fades to the opening's ink, which runs
+           off the main thread, and the page is built under it. The opening
+           then starts on that same ink, so the hand-over cannot be seen. */
+        const ink = inkCover.current
+        if (phase.current === 'leaving' || !ink || typeof ink.animate !== 'function') { passing.current = true; return }
+        event.preventDefault()
+        if (!ink.hidden) return
+        ink.hidden = false
+        const fade = ink.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
+        fade.onfinish = () => {
+          passing.current = true
+          navigate('/')
+        }
+        return
+      }
       event.preventDefault()
       destination.current = url.pathname + url.search + url.hash
       if (phase.current === 'rising') { showName(url.pathname, 0); return }
@@ -169,7 +191,17 @@ export function RouteVeil() {
   /* After the page has changed. */
   React.useLayoutEffect(() => {
     if (first.current) { first.current = false; return }
-    if (passing.current) { passing.current = false; return }
+    if (passing.current) {
+      passing.current = false
+      /* The opening has covered the new page in this same commit (its own
+         layout effect), on the same ink, so the cover can go. */
+      const ink = inkCover.current
+      if (ink && !ink.hidden) {
+        ink.getAnimations().forEach((a) => a.cancel())
+        ink.hidden = true
+      }
+      return
+    }
     const cloth = veil.current
     if (!cloth || typeof cloth.animate !== 'function' || reduced()) return
     if (phase.current === 'covered') { leave(); return }
@@ -197,8 +229,11 @@ export function RouteVeil() {
   }, [])
 
   return (
-    <div ref={veil} className="veil" aria-hidden="true" hidden>
-      <span ref={name} className="veil__name" />
-    </div>
+    <>
+      <div ref={veil} className="veil" aria-hidden="true" hidden>
+        <span ref={name} className="veil__name" />
+      </div>
+      <div ref={inkCover} className="ink-cover" aria-hidden="true" hidden />
+    </>
   )
 }
