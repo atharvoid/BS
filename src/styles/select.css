@@ -154,6 +154,13 @@
   color: var(--cotton-lit);
 }
 
+/* Dark mode: ink and cotton-lit are both near-black there, so the row above
+   would be unreadable. Swap to a light row with dark text. */
+:root[data-theme='dark'] .select__option[data-active='true'] {
+  background: var(--fg);
+  color: var(--cotton);
+}
+
 .select__option[aria-selected='true'] .select__option-label { font-weight: 600; }
 
 .select__option[aria-selected='true'] .select__option-label::after {
