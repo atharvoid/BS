@@ -4,6 +4,7 @@ import React from 'react'
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { Nav } from './components/Nav'
 import { Footer } from './components/Footer'
+import { ContactDock } from './components/ContactDock'
 import { LogoIntro } from './components/LogoIntro'
 import { Cursor } from './components/Cursor'
 import { EnquiryProvider } from './components/EnquiryForm'
@@ -112,7 +113,7 @@ function PageMetadata() {
       '/': ['BS EXIMNEXUS | Import and export sourcing in India', 'Sourcing and trade coordination in India for overseas buyers, buyers in India and Indian suppliers: textiles, handicrafts, food, industrial materials and more.'],
       '/textiles': ['Textiles and fabrics | BS EXIMNEXUS', 'Source cotton, silk and blended fabrics from India, starting with Tamil Nadu and Gujarat.'],
       '/about': ['About | BS EXIMNEXUS', 'An India-based sourcing and trade coordination desk. How we work with buyers and suppliers.'],
-      '/enquiry': ['Start an enquiry | BS EXIMNEXUS', 'Describe what you need or supply to start a sourcing enquiry.'],
+      '/enquiry': ['Get a Free Sourcing Quote | BS EXIMNEXUS', 'Describe what you need or supply and get a free sourcing quote.'],
       '/privacy': ['Privacy | BS EXIMNEXUS', 'How details sent through the enquiry form are used.'],
       '/enquiry/acknowledgement': ['Enquiry acknowledgement | BS EXIMNEXUS', 'Submission status for this browser session.'],
     }
@@ -170,6 +171,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <ContactDock />
     </div></EnquiryProvider>
   )
 }

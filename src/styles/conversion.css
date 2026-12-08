@@ -1,0 +1,109 @@
+/* ==========================================================================
+   Conversion layer: the one primary call to action, the mobile quote bar,
+   and the WhatsApp button.
+
+   The CTA keeps the site's own gold button; only its words are shared.
+   ========================================================================== */
+:root {
+  --wa: #1f8f4e;          /* WhatsApp green, printed deep enough for text on cotton */
+}
+:root[data-theme='dark'] { --wa: #4cc27c; }
+
+/* ---- Section-end CTA row (after the vats, in the footer) --------------- */
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: clamp(1.75rem, 3vw, 2.75rem);
+}
+.cta-row__note { margin: 0; color: var(--fg-soft); font-size: var(--fs-small); }
+
+.footer__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-bottom: clamp(1.75rem, 3vw, 2.5rem);
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+  border-bottom: 1px solid var(--rule);
+}
+.footer__cta-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--fs-h3);
+  font-weight: 400;
+  color: var(--fg);
+}
+.footer__wa { color: var(--wa); }
+
+/* ---- Mobile sticky quote bar --------------------------------------------- */
+.quote-bar { display: none; }
+@media (max-width: 760px) {
+  .quote-bar {
+    display: flex;
+    gap: 0.6rem;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: calc(var(--z-nav) - 1);
+    padding: 0.6rem var(--gutter) max(0.6rem, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--cotton) 94%, transparent);
+    border-top: 1px solid var(--rule);
+    transform: translateY(110%);
+    transition: transform 360ms var(--ease-out);
+  }
+  .quote-bar[data-shown='true'] { transform: none; }
+  .quote-bar .btn--cta { flex: 1; justify-content: center; }
+  body:has(.quote-bar[data-shown='true']) .footer { padding-bottom: 5rem; }
+}
+
+/* ---- WhatsApp ------------------------------------------------------------- */
+.wa-fab {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: calc(var(--z-nav) - 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 48px;
+  padding: 0 1rem 0 0.8rem;
+  border-radius: 100px;
+  border: 1.5px solid var(--wa);
+  background: var(--cotton-lit);
+  color: var(--wa);
+  font-family: var(--f-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(18, 16, 13, 0.14);
+  transition: background 260ms var(--ease-out), color 260ms var(--ease-out), scale 460ms var(--ease-spring);
+}
+.wa-fab svg { width: 22px; height: 22px; flex: none; }
+.wa-fab:hover { background: var(--wa); color: var(--cotton-lit); }
+.wa-fab:focus-visible { outline: 2px solid var(--wa); outline-offset: 3px; }
+.wa-fab:active { scale: 0.95; transition-duration: 90ms; }
+@media (max-width: 760px) {
+  .wa-fab { width: 52px; height: 52px; padding: 0; justify-content: center; }
+  .wa-fab__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Sits above the quote bar while it is up. */
+  body:has(.quote-bar[data-shown='true']) .wa-fab { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+}
+body:has(.drawer--open) .wa-fab,
+body:has(.drawer--open) .quote-bar { visibility: hidden; }
+
+.wa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--wa);
+  font-weight: 500;
+}
+.wa-link svg { width: 1.1em; height: 1.1em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quote-bar { transition: none; }
+  .wa-fab:active { scale: none; }
+}

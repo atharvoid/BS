@@ -2,11 +2,17 @@ import { createReceiptStore } from './receipt-store'
 import { enquiryAccessKey, enquiryContact } from './enquiry-config'
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BUSINESS, ENQUIRY_FIELDS, getCategory, type CategoryId } from '../content'
+import { BUSINESS, CATEGORIES, ENQUIRY_FIELDS, getCategory, whatsappTextLink, type CategoryId } from '../content'
+import { MAX_CATEGORIES, locationQuestion, questionsFor, type Question, type RoleId } from '../enquiry-options'
+import { PlaceSearch } from './PlaceSearch'
 
 const ENDPOINT = 'https://api.web3forms.com/submit'
 const UNCONFIRMED = 'We couldn’t confirm your submission. Check before sending it again.'
 const REJECTED = 'The enquiry service could not accept your request. Please try again later.'
+const OTHER = 'Other'
+/** Pause between picking a single answer and moving on: long enough to see
+ *  the tick land, short enough to feel immediate. */
+const AUTO_NEXT_MS = 320
 
 type SubmissionResponse = { success?: boolean; message?: unknown; body?: { message?: unknown } }
 
@@ -29,30 +35,44 @@ function rejectionMessage(status: number, data: SubmissionResponse | null) {
 export type EnquirySubject = CategoryId
 
 export type EnquiryDraft = {
-  subject: EnquirySubject
-  role: string
-  requirement: string
+  /** One to three categories, the first being the main one. */
+  subjects: EnquirySubject[]
+  role: RoleId | ''
+  /** Chosen options per question id. */
+  answers: Record<string, string[]>
+  /** The text typed after picking "Other", per question id. */
+  other: Record<string, string>
   location: string
+  note: string
   name: string
   email: string
   phone: string
 }
 
 const EMPTY: EnquiryDraft = {
-  subject: 'textiles',
+  subjects: [],
   role: '',
-  requirement: '',
+  answers: {},
+  other: {},
   location: '',
+  note: '',
   name: '',
   email: '',
   phone: '',
 }
+
+/** What the acknowledgement page echoes back after a send: the reply address
+ *  and the brief. Held in memory only (gone on reload), never written to
+ *  storage, so form entries are still not persisted. */
+export type SentEcho = { email: string; requirement: string }
 
 type EnquiryContextValue = {
   draft: EnquiryDraft
   setDraft: React.Dispatch<React.SetStateAction<EnquiryDraft>>
   sending: boolean
   setSending: React.Dispatch<React.SetStateAction<boolean>>
+  sent: SentEcho | null
+  setSent: React.Dispatch<React.SetStateAction<SentEcho | null>>
 }
 
 const EnquiryContext = React.createContext<EnquiryContextValue | null>(null)
@@ -60,7 +80,8 @@ const EnquiryContext = React.createContext<EnquiryContextValue | null>(null)
 export function EnquiryProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = React.useState<EnquiryDraft>(EMPTY)
   const [sending, setSending] = React.useState(false)
-  return <EnquiryContext.Provider value={{ draft, setDraft, sending, setSending }}>{children}</EnquiryContext.Provider>
+  const [sent, setSent] = React.useState<SentEcho | null>(null)
+  return <EnquiryContext.Provider value={{ draft, setDraft, sending, setSending, sent, setSent }}>{children}</EnquiryContext.Provider>
 }
 
 export function useEnquiryDraft() {
@@ -69,7 +90,9 @@ export function useEnquiryDraft() {
   return context
 }
 
-type Errors = Partial<Record<keyof EnquiryDraft, string>>
+type Errors = Record<string, string | undefined>
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 const STORE_KEY = 'bs.enquiry.receipt'
 
@@ -94,21 +117,143 @@ const ROLE_LABEL = Object.fromEntries(
   ENQUIRY_FIELDS.role.options.map((o) => [o.value, o.label]),
 ) as Record<string, string>
 
+/** The answers to a question that still fit it (a category or role change can
+ *  leave old picks behind; they are ignored rather than deleted). */
+function picks(d: EnquiryDraft, q: Question) {
+  return (d.answers[q.id] ?? []).filter((v) => q.options.includes(v) || (q.other && v === OTHER))
+}
+
+/** One answer in words: the picks, with "Other" replaced by what was typed. */
+function answerText(d: EnquiryDraft, q: Question) {
+  return picks(d, q)
+    .map((v) => (v === OTHER ? d.other[q.id]?.trim() || OTHER : v))
+    .join(', ')
+}
+
+type BriefItem = { step: string; label: string; value: string }
+
+const categoryLabels = (d: EnquiryDraft) => d.subjects.map((id) => getCategory(id).label).join(', ')
+
+/** The whole enquiry, in form order, each row tied to the step that asks it.
+ *  Used for the side summary, the review step, the email and the WhatsApp
+ *  message, so they never disagree. */
+function briefItems(d: EnquiryDraft): BriefItem[] {
+  const items: BriefItem[] = []
+  if (d.subjects.length) items.push({ step: 'subject', label: d.subjects.length > 1 ? 'Categories' : 'Category', value: categoryLabels(d) })
+  if (d.role) items.push({ step: 'role', label: 'I am', value: ROLE_LABEL[d.role] ?? d.role })
+  for (const q of questionsFor(d.subjects, d.role, d.answers.products ?? [])) {
+    const text = answerText(d, q)
+    if (text) items.push({ step: q.id, label: q.short, value: text })
+  }
+  if (d.role && d.location.trim()) items.push({ step: 'location', label: locationQuestion(d.role).short, value: d.location.trim() })
+  if (d.note.trim()) items.push({ step: 'contact', label: 'Note', value: d.note.trim() })
+  return items
+}
+
+export function briefRows(d: EnquiryDraft): [string, string][] {
+  return briefItems(d).map((item) => [item.label, item.value])
+}
+
+function whatsappText(d: EnquiryDraft) {
+  return [
+    `New enquiry for ${BUSINESS.name}`,
+    '',
+    ...briefRows(d).map(([label, value]) => `*${label}:* ${value}`),
+    '',
+    `*Name:* ${d.name.trim()}`,
+    `*Email:* ${d.email.trim()}`,
+    `*Phone:* ${d.phone.trim()}`,
+  ].join('\n')
+}
+
+/* ---- Validation, per step ---------------------------------------------------- */
+
+const subjectError = (d: EnquiryDraft) => (d.subjects.length ? undefined : 'Pick at least one to continue.')
+
+const roleError = (d: EnquiryDraft) =>
+  ENQUIRY_FIELDS.role.options.some((o) => o.value === d.role) ? undefined : 'Choose the one that fits you best.'
+
+const questionError = (d: EnquiryDraft, q: Question) => {
+  const chosen = picks(d, q)
+  if (!chosen.length) return q.multi ? 'Pick at least one to continue.' : 'Pick one to continue.'
+  if (chosen.includes(OTHER) && (d.other[q.id] ?? '').trim().length < 2) return 'Tell us what “Other” means.'
+  return undefined
+}
+
+function contactErrors(d: EnquiryDraft): Errors {
+  const e: Errors = {}
+  if (d.name.trim().length < 2) e.name = 'Please add your name.'
+  if (!EMAIL_PATTERN.test(d.email.trim())) e.email = 'Please check the email address. That is where the reply goes.'
+  // At least 7 digits; digits, spaces, + ( ) . - only; starts with + or a digit.
+  if ((d.phone.match(/\d/g) ?? []).length < 7 || !/^[+\d][\d\s().-]{5,24}$/.test(d.phone.trim()))
+    e.phone = 'Please add a phone number with its country code, for example +91 98765 43210.'
+  if (d.note.length > 1000) e.note = 'Please keep the note under 1,000 characters.'
+  return e
+}
+
+/* ---- Small parts ----------------------------------------------------------- */
+
+function Tick() {
+  return (
+    <span className="chip__tick" aria-hidden="true">
+      <svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 5 8.6l4.6-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </span>
+  )
+}
+
+/** The enquiry so far, for the side of the page. Read-only. */
+export function BriefSummary() {
+  const { draft } = useEnquiryDraft()
+  const items = briefItems(draft)
+  return (
+    <div className="brief-summary" aria-live="polite">
+      <p className="brief-summary__title">Your enquiry</p>
+      {items.length ? (
+        <dl>
+          {items.map((item) => (
+            <div key={item.label} className="brief-summary__row"><dt>{item.label}</dt><dd>{item.value}</dd></div>
+          ))}
+        </dl>
+      ) : (
+        <p className="brief-summary__empty">Your answers will collect here as you go.</p>
+      )}
+    </div>
+  )
+}
+
+/* ---- The form ------------------------------------------------------------- */
+
 type FormProps = {
-  /** The category control, shown as the first field (the enquiry page). */
-  categoryField?: React.ReactNode
+  /** Ask for the category as the first step (the enquiry page). */
+  chooseCategory?: boolean
+  /** A heading above the steps (the textiles page); the enquiry page has its own. */
   title?: string
   intro?: React.ReactNode
 }
 
-export function EnquiryForm({ categoryField, title = 'Tell us what you need', intro = 'Every field helps us reply properly. It takes about two minutes.' }: FormProps) {
+type Step = {
+  id: string
+  /** Short name for the step list ("Step 3 of 9 · Quantity"). */
+  name: string
+  title: string
+  hint?: string
+}
+
+export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps) {
   const navigate = useNavigate()
-  const { draft, setDraft, sending, setSending } = useEnquiryDraft()
+  const { draft, setDraft, sending, setSending, setSent } = useEnquiryDraft()
   const [errors, setErrors] = React.useState<Errors>({})
   const [submitError, setSubmitError] = React.useState('')
+  const [noteOpen, setNoteOpen] = React.useState(false)
+  const [stepId, setStepId] = React.useState(chooseCategory ? 'subject' : 'role')
+  const [direction, setDirection] = React.useState<'forward' | 'back'>('forward')
+  const [autoNext, setAutoNext] = React.useState(0)
+  /** Back from the review screen after an edit: straight back to review. */
+  const [returnToReview, setReturnToReview] = React.useState(false)
   const request = React.useRef<AbortController | null>(null)
   const form = React.useRef<HTMLFormElement>(null)
-  const firstInvalid = React.useRef<string | null>(null)
+  const heading = React.useRef<HTMLHeadingElement>(null)
+  const moved = React.useRef(false)
 
   React.useEffect(() => () => {
     request.current?.abort()
@@ -116,66 +261,190 @@ export function EnquiryForm({ categoryField, title = 'Tell us what you need', in
     setSending(false)
   }, [setSending])
 
-  const set = (k: keyof EnquiryDraft) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    setDraft((d) => ({ ...d, [k]: e.target.value }))
-    setErrors((prev) => (prev[k] ? { ...prev, [k]: undefined } : prev))
+  const questions = questionsFor(draft.subjects, draft.role, draft.answers.products ?? [])
+  const place = locationQuestion(draft.role)
+
+  const steps: Step[] = [
+    ...(chooseCategory ? [{ id: 'subject', name: 'Category', title: 'What are you sourcing?', hint: `Pick up to ${MAX_CATEGORIES}. You can add detail later.` }] : []),
+    { id: 'role', name: 'About you', title: ENQUIRY_FIELDS.role.label },
+    ...questions.map((q) => ({ id: q.id, name: q.short, title: q.label, hint: q.hint })),
+    ...(draft.role ? [
+      { id: 'location', name: place.short, title: place.label, hint: place.hint },
+      { id: 'contact', name: 'Your details', title: 'How should we reach you?', hint: 'We reply by email, and may call or message about the details.' },
+      { id: 'review', name: 'Review', title: 'Check and send', hint: 'Tap Edit beside anything you want to change.' },
+    ] : []),
+  ]
+  const index = Math.max(0, steps.findIndex((s) => s.id === stepId))
+  const step = steps[index]
+  const question = questions.find((q) => q.id === step.id)
+  /** Until the role is chosen the total is not known; show the usual length. */
+  const total = draft.role ? steps.length : steps.length + 8
+
+  const errorsFor = (id: string, d: EnquiryDraft): Errors => {
+    if (id === 'subject') return { subject: subjectError(d) }
+    if (id === 'role') return { role: roleError(d) }
+    if (id === 'location') return { location: d.location.trim().length < 2 ? 'Pick a place from the list, or type a city or country.' : undefined }
+    if (id === 'contact') return contactErrors(d)
+    const q = questionsFor(d.subjects, d.role, d.answers.products ?? []).find((item) => item.id === id)
+    return q ? { [id]: questionError(d, q) } : {}
+  }
+  const clean = (e: Errors) => Object.fromEntries(Object.entries(e).filter(([, v]) => v)) as Errors
+
+  const goTo = (id: string, dir: 'forward' | 'back') => {
+    setDirection(dir)
+    setErrors({})
+    setSubmitError('')
+    moved.current = true
+    setStepId(id)
   }
 
-  const validate = (d: EnquiryDraft): Errors => {
-    const e: Errors = {}
-    if (!ENQUIRY_FIELDS.role.options.some(option => option.value === d.role))
-      e.role = 'Choose the description that fits you best.'
-    if (d.requirement.trim().length < 12)
-      e.requirement = 'A sentence or two is enough. Twelve characters minimum.'
-    if (d.requirement.length > 2000) e.requirement = 'Please keep this under 2,000 characters.'
-    if (d.location.trim().length < 2) e.location = 'A city, region or country is fine.'
-    if (d.name.trim().length < 2) e.name = 'Please add your name.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim()))
-      e.email = 'Please check the email address. That is where the reply goes.'
-    // At least 7 digits; digits, spaces, + ( ) . - only; starts with + or a digit.
-    if ((d.phone.match(/\d/g) ?? []).length < 7 || !/^[+\d][\d\s().-]{5,24}$/.test(d.phone.trim()))
-      e.phone = 'Please add a phone number with its country code, for example +91 98765 43210.'
-    return e
+  const next = () => {
+    const found = clean(errorsFor(step.id, draft))
+    if (Object.keys(found).length) {
+      setErrors(found)
+      focusFirstError(Object.keys(found)[0])
+      return
+    }
+    if (returnToReview) {
+      /* A changed category or role can bring new questions: walk through any
+         that are still unanswered before going back to the review. */
+      const gap = steps.slice(index + 1).find((s) => s.id !== 'review' && Object.keys(clean(errorsFor(s.id, draft))).length)
+      if (gap) { goTo(gap.id, 'forward'); return }
+      setReturnToReview(false)
+      goTo('review', 'forward')
+      return
+    }
+    const following = steps[index + 1]
+    if (following) goTo(following.id, 'forward')
+  }
+
+  const back = () => {
+    if (returnToReview) { setReturnToReview(false); goTo('review', 'back'); return }
+    const previous = steps[index - 1]
+    if (previous) goTo(previous.id, 'back')
+  }
+
+  /* Move on after a single answer is picked, once the new answer has rendered. */
+  React.useEffect(() => {
+    if (!autoNext) return
+    const timer = window.setTimeout(next, AUTO_NEXT_MS)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoNext])
+
+  /* A new step: put focus on its question, and bring the card's top into view
+     if it has scrolled off (a long list on a phone). Not on first load. */
+  React.useEffect(() => {
+    if (!moved.current) return
+    heading.current?.focus({ preventScroll: true })
+    const top = form.current?.getBoundingClientRect().top ?? 0
+    if (top < 70) {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollBy({ top: top - 90, behavior: reduce ? 'instant' : 'smooth' })
+    }
+  }, [stepId])
+
+  const clear = (key: string) => setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev))
+
+  const setText = (k: 'location' | 'note' | 'name' | 'email' | 'phone') => (value: string) => {
+    setDraft((d) => ({ ...d, [k]: value }))
+    clear(k)
+  }
+
+  const pick = (q: Question, value: string) => {
+    setDraft((d) => {
+      const current = picks(d, q)
+      let chosen: string[]
+      if (!q.multi) chosen = [value]
+      else if (current.includes(value)) chosen = current.filter((v) => v !== value)
+      else if (q.exclusive && value === q.exclusive) chosen = [value]
+      else chosen = [...current.filter((v) => v !== q.exclusive), value]
+      return { ...d, answers: { ...d.answers, [q.id]: chosen } }
+    })
+    clear(q.id)
+    if (!q.multi && value !== OTHER) setAutoNext((n) => n + 1)
+  }
+
+  const setOther = (id: string, text: string) => {
+    setDraft((d) => ({ ...d, other: { ...d.other, [id]: text } }))
+    clear(id)
+  }
+
+  const toggleSubject = (id: CategoryId) => {
+    setDraft((d) => {
+      if (d.subjects.includes(id)) return { ...d, subjects: d.subjects.filter((s) => s !== id) }
+      if (d.subjects.length >= MAX_CATEGORIES) return d
+      return { ...d, subjects: [...d.subjects, id] }
+    })
+    clear('subject')
+  }
+
+  const chooseRole = (role: RoleId) => {
+    setDraft((d) => ({ ...d, role }))
+    clear('role')
+    setAutoNext((n) => n + 1)
+  }
+
+  const focusFirstError = (key: string) => {
+    window.requestAnimationFrame(() => {
+      const field = form.current?.querySelector<HTMLElement>(`[data-field="${key}"]`)
+      const el = field?.querySelector<HTMLElement>('input:not([type="radio"]):not([type="checkbox"]), textarea') ?? field?.querySelector<HTMLElement>('input')
+      el?.focus()
+    })
+  }
+
+  const edit = (id: string) => {
+    setReturnToReview(true)
+    goTo(id, 'back')
   }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Enter in a text box on any step but the last means "Continue".
+    if (step.id !== 'review') { next(); return }
     if (!enquiryAccessKey || request.current || sending) return
     // Only an automated form-filler ticks the hidden trap box; send nothing.
     if (form.current?.querySelector<HTMLInputElement>('input[name="botcheck"]')?.checked) return
     setSubmitError('')
-    const found = validate(draft)
-    setErrors(found)
-    if (Object.keys(found).length) {
-      firstInvalid.current = Object.keys(found)[0]
-      const field = form.current?.querySelector<HTMLElement>(`[data-field="${firstInvalid.current}"]`)
-      const el = field?.querySelector<HTMLElement>('input, textarea, [role="combobox"]') ?? field
-      el?.focus()
-      el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-      return
+    // Every step once more, in order; any gap sends the visitor back to it.
+    for (const s of steps) {
+      if (s.id === 'review') continue
+      const found = clean(errorsFor(s.id, draft))
+      if (Object.keys(found).length) {
+        goTo(s.id, 'back')
+        setErrors(found)
+        return
+      }
     }
 
     const snapshot = { ...draft }
-    const category = getCategory(snapshot.subject)
+    const rows = briefRows(snapshot)
+
+    /* WhatsApp first, while the click still counts as the visitor's own
+       action (browsers block windows opened later). Their WhatsApp opens with
+       the whole enquiry written out; they press send. The email below is the
+       copy that always reaches the business. */
+    const wa = whatsappTextLink(whatsappText(snapshot))
+    if (wa) window.open(wa, '_blank', 'noopener')
+
     const controller = new AbortController()
     request.current = controller
     setSending(true)
 
     const payload: Record<string, string> = {
       access_key: enquiryAccessKey,
-      subject: `[${BUSINESS.name}] ${category.label} enquiry: ${ROLE_LABEL[snapshot.role] ?? snapshot.role}`,
+      subject: `[${BUSINESS.name}] ${categoryLabels(snapshot)} enquiry: ${ROLE_LABEL[snapshot.role] ?? snapshot.role}`,
       from_name: BUSINESS.name,
       replyto: snapshot.email.trim(),
       'Visitor type': ROLE_LABEL[snapshot.role] ?? snapshot.role,
-      message: snapshot.requirement.trim(),
+      message: rows.map(([label, value]) => `${label}: ${value}`).join('\n'),
       'Destination or business location': snapshot.location.trim(),
       name: snapshot.name.trim(),
       email: snapshot.email.trim(),
       Phone: snapshot.phone.trim(),
-      'Enquiry subject': category.label,
+      'Enquiry subject': categoryLabels(snapshot),
     }
+    for (const [label, value] of rows) if (!(label in payload)) payload[label] = value
 
     const timeout = window.setTimeout(() => controller.abort(), 20_000)
     try {
@@ -197,8 +466,9 @@ export function EnquiryForm({ categoryField, title = 'Tell us what you need', in
         setSubmitError(UNCONFIRMED)
         return
       }
-      writeReceipt({ subject: snapshot.subject, role: snapshot.role, at: new Date().toISOString() })
-      setDraft({ ...EMPTY, subject: snapshot.subject })
+      writeReceipt({ subject: snapshot.subjects[0], role: snapshot.role, at: new Date().toISOString() })
+      setSent({ email: snapshot.email.trim(), requirement: rows.slice(2).map(([l, v]) => `${l}: ${v}`).join('\n') })
+      setDraft({ ...EMPTY, subjects: snapshot.subjects })
       navigate('/enquiry/acknowledgement')
     } catch {
       if (request.current === controller) setSubmitError(UNCONFIRMED)
@@ -211,162 +481,268 @@ export function EnquiryForm({ categoryField, title = 'Tell us what you need', in
     }
   }
 
-  const category = getCategory(draft.subject)
+  const replyTo = EMAIL_PATTERN.test(draft.email.trim()) ? draft.email.trim() : ''
   const describe = (...ids: (string | false | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
+  const usesWhatsApp = !!BUSINESS.whatsapp
+  const hintId = `step-${step.id}-hint`
+  const isReview = step.id === 'review'
+  /* Single answers move on by themselves, so Continue only appears once an
+     answer is already there (coming back with Back, or editing from review). */
+  const autoStep = step.id === 'role' || (!!question && !question.multi)
+  const showContinue = !autoStep || !Object.keys(clean(errorsFor(step.id, draft))).length
 
-  return (
-    <form ref={form} className="form" data-category={category.id} onSubmit={submit} noValidate aria-labelledby="form-title">
-      <div className="form__head">
-        <h2 className="form__title" id="form-title">{title}</h2>
-        <p className="form__intro">{intro}</p>
+  /* ---- Step bodies ---- */
+
+  const renderQuestion = (q: Question) => {
+    const chosen = picks(draft, q)
+    const error = errors[q.id]
+    const renderChip = (option: string) => {
+      const on = chosen.includes(option)
+      return (
+        <label key={option} className={`chip ${on ? 'is-on' : ''} ${option === OTHER ? 'chip--other' : ''}`}>
+          <input type={q.multi ? 'checkbox' : 'radio'} name={`q-${q.id}`} value={option} checked={on} onChange={() => pick(q, option)}
+            onClick={() => { if (on && !q.multi && option !== OTHER) setAutoNext((n) => n + 1) }} />
+          <Tick />
+          <span className="chip__text">
+            {option}
+            {q.cards?.[option] && <small>{q.cards[option]}</small>}
+          </span>
+        </label>
+      )
+    }
+    const groupProps = {
+      role: q.multi ? 'group' : 'radiogroup',
+      'aria-labelledby': 'step-title',
+      'aria-describedby': describe(q.hint && hintId, error && 'step-error'),
+      'aria-invalid': !!error,
+    }
+    return (
+      <div data-field={q.id}>
+        {q.groups ? (
+          /* Several categories: one labelled block each, Other at the end. */
+          <div className="chip-groups" {...groupProps}>
+            {q.groups.map((group) => (
+              <div key={group.label} className="chip-group">
+                <p className="chip-group__label">{group.label}</p>
+                <div className="chips chips--grid">{group.options.map(renderChip)}</div>
+              </div>
+            ))}
+            {q.other && <div className="chips chips--grid">{renderChip(OTHER)}</div>}
+          </div>
+        ) : (
+          <div className={`chips ${q.cards ? 'chips--cards' : 'chips--grid'}`} {...groupProps}>
+            {(q.other ? [...q.options, OTHER] : q.options).map(renderChip)}
+          </div>
+        )}
+        {chosen.includes(OTHER) && (
+          <input
+            className="chip-other"
+            type="text"
+            maxLength={160}
+            autoFocus
+            aria-label="Describe “Other”"
+            placeholder="Tell us in a few words"
+            value={draft.other[q.id] ?? ''}
+            onChange={(event) => setOther(q.id, event.target.value)}
+            aria-invalid={!!error}
+          />
+        )}
       </div>
+    )
+  }
 
-      <fieldset disabled={sending} className="form__body">
-        <p className="form__group" aria-hidden="true">The enquiry</p>
+  const renderBody = () => {
+    if (step.id === 'subject') {
+      return (
+        <div data-field="subject">
+          <div className="chips chips--category" role="group" aria-labelledby="step-title" aria-describedby={describe(hintId, errors.subject && 'step-error')}>
+            {CATEGORIES.map((item) => {
+              const on = draft.subjects.includes(item.id)
+              const full = !on && draft.subjects.length >= MAX_CATEGORIES
+              return (
+                <label key={item.id} className={`chip chip--category ${on ? 'is-on' : ''} ${full ? 'is-full' : ''}`} data-dye={item.id}>
+                  <input type="checkbox" name="subject" value={item.id} checked={on} disabled={full} onChange={() => toggleSubject(item.id)} />
+                  <Tick />
+                  <span className="chip__swatch" aria-hidden="true" />
+                  <span className="chip__text">{item.label}<small>{item.scope}</small></span>
+                </label>
+              )
+            })}
+          </div>
+          {draft.subjects.length >= MAX_CATEGORIES && <p className="wizard__aside">That is the most for one enquiry. Untick one to swap it.</p>}
+        </div>
+      )
+    }
 
-        {categoryField}
-
-        <fieldset className="field field--group" data-field="role">
-          <legend className="field__label" id="role-label">{ENQUIRY_FIELDS.role.label}</legend>
-          <div className="choice-grid" role="radiogroup" aria-labelledby="role-label" aria-required="true" aria-invalid={!!errors.role} aria-describedby={errors.role ? 'role-error' : undefined}>
+    if (step.id === 'role') {
+      return (
+        <div data-field="role">
+          <div className="chips chips--roles" role="radiogroup" aria-labelledby="step-title" aria-invalid={!!errors.role} aria-describedby={errors.role ? 'step-error' : undefined}>
             {ENQUIRY_FIELDS.role.options.map((o) => (
-              <label key={o.value} className={`choice ${draft.role === o.value ? 'is-checked' : ''}`}>
-                <input
-                  type="radio"
-                  name="role"
-                  value={o.value}
-                  checked={draft.role === o.value}
-                  onChange={() => {
-                    setDraft((d) => ({ ...d, role: o.value }))
-                    setErrors((p) => ({ ...p, role: undefined }))
-                  }}
-                />
-                <span className="choice__dot" aria-hidden="true" />
-                <span className="choice__text">
-                  <strong>{o.label}</strong>
-                  <span>{o.hint}</span>
-                </span>
+              <label key={o.value} className={`chip chip--role ${draft.role === o.value ? 'is-on' : ''}`}>
+                <input type="radio" name="role" value={o.value} checked={draft.role === o.value} onChange={() => chooseRole(o.value as RoleId)}
+                  onClick={() => { if (draft.role === o.value) setAutoNext((n) => n + 1) }} />
+                <Tick />
+                <span className="chip__text">{o.label}<small>{o.hint}</small></span>
               </label>
             ))}
           </div>
-          {errors.role && <p className="field__error" id="role-error">{errors.role}</p>}
-        </fieldset>
+        </div>
+      )
+    }
 
-        <div className="field" data-field="requirement">
-          <label className="field__label" htmlFor="requirement">{ENQUIRY_FIELDS.requirement.label}</label>
-          <p className="field__hint" id="requirement-hint">{category.hint}</p>
-          <textarea
-            id="requirement"
-            aria-required="true"
-            rows={4}
-            value={draft.requirement}
-            onChange={set('requirement')}
-            placeholder={ENQUIRY_FIELDS.requirement.placeholder}
-            aria-describedby={describe('requirement-hint', errors.requirement && 'requirement-error')}
-            aria-invalid={!!errors.requirement}
-            maxLength={2000}
+    if (question) return renderQuestion(question)
+
+    if (step.id === 'location') {
+      return (
+        <div className="field step-field" data-field="location">
+          <label className="visually-hidden" htmlFor="location">{place.label}</label>
+          <PlaceSearch
+            id="location"
+            value={draft.location}
+            onChange={setText('location')}
+            india={place.india}
+            placeholder={place.placeholder}
+            invalid={!!errors.location}
+            describedBy={describe(hintId, errors.location && 'step-error')}
           />
-          <div className="field__foot">
-            {errors.requirement ? (
-              <p className="field__error" id="requirement-error">{errors.requirement}</p>
+        </div>
+      )
+    }
+
+    if (step.id === 'contact') {
+      return (
+        <div className="step-contact">
+          <div className="field" data-field="name">
+            <label className="field__label" htmlFor="name">{ENQUIRY_FIELDS.name.label}</label>
+            <input id="name" aria-required="true" maxLength={120} type="text" value={draft.name}
+              onChange={(event) => setText('name')(event.target.value)} placeholder={ENQUIRY_FIELDS.name.placeholder}
+              aria-invalid={!!errors.name} aria-describedby={describe(errors.name && 'name-error')} autoComplete="name" />
+            {errors.name && <p className="field__error" id="name-error">{errors.name}</p>}
+          </div>
+          <div className="field" data-field="email">
+            <label className="field__label" htmlFor="email">{ENQUIRY_FIELDS.email.label}</label>
+            <input id="email" aria-required="true" maxLength={254} type="email" value={draft.email}
+              onChange={(event) => setText('email')(event.target.value)} placeholder="you@company.com"
+              aria-invalid={!!errors.email} aria-describedby={describe(errors.email && 'email-error')} autoComplete="email" inputMode="email" />
+            {errors.email && <p className="field__error" id="email-error">{errors.email}</p>}
+          </div>
+          <div className="field" data-field="phone">
+            <label className="field__label" htmlFor="phone">{usesWhatsApp ? 'Phone / WhatsApp number' : ENQUIRY_FIELDS.phone.label}</label>
+            <input id="phone" aria-required="true" maxLength={25} type="tel" value={draft.phone}
+              onChange={(event) => setText('phone')(event.target.value)} placeholder={ENQUIRY_FIELDS.phone.placeholder}
+              aria-invalid={!!errors.phone} aria-describedby={describe('phone-hint', errors.phone && 'phone-error')} autoComplete="tel" inputMode="tel" />
+            <p className="field__hint field__hint--after" id="phone-hint">Include the country code.</p>
+            {errors.phone && <p className="field__error" id="phone-error">{errors.phone}</p>}
+          </div>
+          <div className="field" data-field="note">
+            {noteOpen || draft.note ? (
+              <>
+                <label className="field__label" htmlFor="note">Anything else? <span className="field__optional">Optional</span></label>
+                <textarea id="note" rows={3} maxLength={1000} autoFocus={noteOpen && !draft.note} value={draft.note}
+                  onChange={(event) => setText('note')(event.target.value)}
+                  placeholder="Sizes, colours, a reference product, a target price…" aria-invalid={!!errors.note} />
+                {errors.note && <p className="field__error">{errors.note}</p>}
+              </>
             ) : (
-              <span className="field__counter">{draft.requirement.length} / 2000</span>
+              <button type="button" className="brief__add-note" onClick={() => setNoteOpen(true)}>
+                <span aria-hidden="true">+</span> Add a note <span className="field__optional">Optional</span>
+              </button>
             )}
           </div>
         </div>
+      )
+    }
 
-        <div className="field" data-field="location">
-          <label className="field__label" htmlFor="location">{ENQUIRY_FIELDS.location.label}</label>
-          <p className="field__hint" id="location-hint">{ENQUIRY_FIELDS.location.hint}</p>
-          <input
-            id="location"
-            aria-required="true"
-            maxLength={160}
-            type="text"
-            value={draft.location}
-            onChange={set('location')}
-            placeholder={ENQUIRY_FIELDS.location.placeholder}
-            aria-describedby={describe('location-hint', errors.location && 'location-error')}
-            aria-invalid={!!errors.location}
-            autoComplete="address-level2"
-          />
-          {errors.location && <p className="field__error" id="location-error">{errors.location}</p>}
+    // Review
+    return (
+      <div className="step-review">
+        <dl className="review">
+          {briefItems(draft).map((item) => (
+            <div key={item.label} className="review__row">
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+              <button type="button" className="review__edit" onClick={() => edit(item.step)} aria-label={`Edit ${item.label}`}>Edit</button>
+            </div>
+          ))}
+          <div className="review__row">
+            <dt>Contact</dt>
+            <dd>{draft.name.trim()}<br />{draft.email.trim()}<br />{draft.phone.trim()}</dd>
+            <button type="button" className="review__edit" onClick={() => edit('contact')} aria-label="Edit contact details">Edit</button>
+          </div>
+        </dl>
+        <p className={`form__note ${replyTo ? 'form__note--reply' : ''}`}>
+          {usesWhatsApp
+            ? <>Sending opens WhatsApp with your enquiry written out, ready to send. A copy reaches us by email{replyTo ? <> and we reply to <strong className="form__reply-to">{replyTo}</strong></> : ''}.</>
+            : replyTo
+              ? <>A person reads it and replies to <strong className="form__reply-to">{replyTo}</strong>.</>
+              : 'A person reads every enquiry and replies by email.'}
+        </p>
+      </div>
+    )
+  }
+
+  const stepError = step.id === 'contact' ? undefined : Object.values(errors).find(Boolean)
+
+  return (
+    <form ref={form} className="form wizard" data-category={draft.subjects[0] ?? ''} onSubmit={submit} noValidate aria-labelledby="step-title">
+      {title && (
+        <div className="form__head">
+          <h2 className="form__title">{title}</h2>
+          {intro && <p className="form__intro">{intro}</p>}
         </div>
+      )}
 
-        <p className="form__group" aria-hidden="true">Your details</p>
+      <div className="wizard__meter">
+        <p className="wizard__count">
+          Step {index + 1} <span>of {total}</span>
+        </p>
+        <p className="wizard__name">{step.name}</p>
+        <div className="wizard__track" aria-hidden="true">
+          <span style={{ transform: `scaleX(${(index + 1) / total})` }} />
+        </div>
+      </div>
 
-        <div className="form__pair">
-          <div className="field" data-field="name">
-            <label className="field__label" htmlFor="name">{ENQUIRY_FIELDS.name.label}</label>
-            <input
-              id="name"
-              aria-required="true"
-              maxLength={120}
-              type="text"
-              value={draft.name}
-              onChange={set('name')}
-              placeholder={ENQUIRY_FIELDS.name.placeholder}
-              aria-invalid={!!errors.name}
-              aria-describedby={describe(errors.name && 'name-error')}
-              autoComplete="name"
-            />
-            {errors.name && <p className="field__error" id="name-error">{errors.name}</p>}
-          </div>
-
-          <div className="field" data-field="email">
-            <label className="field__label" htmlFor="email">{ENQUIRY_FIELDS.email.label}</label>
-            <input
-              id="email"
-              aria-required="true"
-              maxLength={254}
-              type="email"
-              value={draft.email}
-              onChange={set('email')}
-              placeholder="you@company.com"
-              aria-invalid={!!errors.email}
-              aria-describedby={describe(errors.email && 'email-error')}
-              autoComplete="email"
-              inputMode="email"
-            />
-            {errors.email && <p className="field__error" id="email-error">{errors.email}</p>}
-          </div>
-
-          <div className="field" data-field="phone">
-            <label className="field__label" htmlFor="phone">{ENQUIRY_FIELDS.phone.label}</label>
-            <input
-              id="phone"
-              aria-required="true"
-              maxLength={25}
-              type="tel"
-              value={draft.phone}
-              onChange={set('phone')}
-              placeholder={ENQUIRY_FIELDS.phone.placeholder}
-              aria-invalid={!!errors.phone}
-              aria-describedby={describe('phone-hint', errors.phone && 'phone-error')}
-              autoComplete="tel"
-              inputMode="tel"
-            />
-            <p className="field__hint field__hint--after" id="phone-hint">{ENQUIRY_FIELDS.phone.hint}</p>
-            {errors.phone && <p className="field__error" id="phone-error">{errors.phone}</p>}
-          </div>
+      <fieldset disabled={sending} className="form__body">
+        <div className="wizard__step" key={step.id} data-dir={direction}>
+          <h3 className="wizard__title" id="step-title" ref={heading} tabIndex={-1}>{step.title}</h3>
+          {step.hint && <p className="wizard__hint" id={hintId}>{step.hint}</p>}
+          <div className="wizard__body">{renderBody()}</div>
+          {stepError && <p className="field__error wizard__error" id="step-error" role="alert">{stepError}</p>}
         </div>
 
         {/* Spam trap: hidden from people and assistive technology, but a bot
             filling in every field will tick it. Web3Forms knows the name. */}
         <input type="checkbox" name="botcheck" className="visually-hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
 
-        <div className="form__submit">
-          <button className="btn btn--submit" type="submit" disabled={sending || !enquiryAccessKey}>
-            {sending ? 'Sending…' : 'Send enquiry'}
-            {!sending && (
-              <svg className="btn__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M2 12 12 2M5 2h7v7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
-              </svg>
-            )}
-          </button>
-          <p className="form__note">A person reads every enquiry and replies by email.</p>
+        <div className="wizard__nav">
+          {index > 0 || returnToReview ? (
+            <button type="button" className="wizard__back" onClick={back}>
+              <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M12 7H2M6 3 2 7l4 4" stroke="currentColor" strokeWidth="1.5" /></svg>
+              {returnToReview ? 'Back to review' : 'Back'}
+            </button>
+          ) : <span />}
+
+          {isReview ? (
+            <button className="btn btn--cta btn--submit" type="submit" disabled={sending || !enquiryAccessKey}>
+              {sending ? 'Sending…' : 'Send enquiry'}
+              {!sending && (
+                <svg className="btn__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M2 12 12 2M5 2h7v7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+                </svg>
+              )}
+            </button>
+          ) : showContinue ? (
+            <button type="button" className="btn wizard__next" onClick={next}>
+              {returnToReview ? 'Save' : 'Continue'}
+              <svg className="btn__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" /></svg>
+            </button>
+          ) : (
+            <p className="wizard__tap">Tap an answer to continue</p>
+          )}
         </div>
       </fieldset>
+
       <div aria-live="polite" className="form__status">
         {submitError && (
           <p className="notice notice--error">

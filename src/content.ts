@@ -15,7 +15,37 @@ export const BUSINESS = {
   descriptor: 'Sourcing & trade coordination, India',
   status: 'Developing business',
   location: 'India',
+  /** WhatsApp number in international format, digits only (e.g. '919876543210').
+   *  Empty hides every WhatsApp button until the client supplies it. */
+  whatsapp: '',
 } as const
+
+/** The one primary call to action. Same words everywhere it appears. */
+export const CTA = {
+  label: 'Get a Free Sourcing Quote',
+  /** For the nav bar, where the full label does not fit beside the links. */
+  short: 'Free Sourcing Quote',
+} as const
+
+export const HERO = {
+  titleLead: 'Sourcing from India,',
+  titleAccent: 'without the guesswork.',
+  lede: 'We find the supplier, handle samples and QC, and coordinate shipping, for brands, retailers and importers overseas.',
+} as const
+
+/** A wa.me link to the business number with `text` ready to send, or null
+ *  while no number is set. */
+export function whatsappTextLink(text: string) {
+  if (!BUSINESS.whatsapp) return null
+  return `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}`
+}
+
+/** Pre-filled WhatsApp opening line. `topic` is the category on the page, if any. */
+export function whatsappLink(topic?: string) {
+  return whatsappTextLink(topic
+    ? `Hi ${BUSINESS.name}, I'm looking for sourcing help with ${topic}.`
+    : `Hi ${BUSINESS.name}, I'm looking for sourcing help.`)
+}
 
 export const CATEGORIES = [
   { id: 'textiles', label: 'Textiles & fabrics', scope: 'Fabrics, yarns, made-ups', hint: 'Tell us the fabric, intended use and finish. Include a sample reference or approximate quantity if you have one.' },

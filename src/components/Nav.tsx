@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BUSINESS } from '../content'
+import { BUSINESS, CTA } from '../content'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 import { SoundToggle } from './SoundToggle'
@@ -112,8 +112,8 @@ export function Nav() {
           </nav>
 
           <div className="nav__actions">
-            <Link to="/enquiry" className="btn btn--small" aria-current={current('/enquiry')}>
-              Start an enquiry
+            <Link to="/enquiry" className="btn btn--small btn--cta" aria-current={current('/enquiry')}>
+              {CTA.short}
               <Arrow />
             </Link>
           </div>
@@ -155,8 +155,8 @@ export function Nav() {
           ))}
         </nav>
         <div className="drawer__foot">
-          <Link to="/enquiry" className="btn drawer__cta" aria-current={current('/enquiry')} onClick={closeMenu}>
-            Start an enquiry
+          <Link to="/enquiry" className="btn btn--cta drawer__cta" aria-current={current('/enquiry')} onClick={closeMenu}>
+            {CTA.label}
             <Arrow />
           </Link>
           <a href={`mailto:${BUSINESS.email}`} className="tlink drawer__mail">

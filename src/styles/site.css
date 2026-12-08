@@ -1021,6 +1021,54 @@ fieldset .field__label { float: none; }
 
 .notice--error { border-color: var(--error); background: #fbeee9; }
 
+/* The reply address, echoed beside the send button. */
+.form__note--reply { color: var(--fg-soft); }
+.form__reply-to { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
+
+/* Answers still missing after a send attempt: one quiet line of links, each
+   a jump back up to its field. */
+.form__missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+  margin-top: 1rem;
+  font-family: var(--f-sans);
+  font-size: 0.875rem;
+}
+.form__missing-title { margin: 0; color: var(--error); }
+.form__missing ul { display: contents; list-style: none; }
+.form__missing li { display: inline; }
+.form__missing button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--error) 60%, transparent);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  transition: text-decoration-color 160ms ease;
+}
+.form__missing button svg { width: 0.7em; height: 0.7em; color: var(--error); }
+.form__missing button:hover { text-decoration-color: var(--error); }
+.form__missing button:focus-visible { outline: 2px solid var(--action-text, currentColor); outline-offset: 3px; }
+
+/* The requirement as sent, so the buyer can check it was what they meant. */
+.ack__asked {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* --------------------------------------------------------------------------
    Acknowledgement
    -------------------------------------------------------------------------- */

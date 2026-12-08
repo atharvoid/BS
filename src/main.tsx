@@ -16,6 +16,8 @@ import './styles/products.css'
 import './styles/logo-intro.css'
 import './styles/mobile.css'
 import './styles/dyehouse.css'
+import './styles/conversion.css'
+import './styles/brief.css'
 
 if (import.meta.env.MODE === 'posters') {
   import('./dev/PosterCapture').then(({default: Capture}) => ReactDOM.createRoot(document.getElementById('root')!).render(<Capture />))

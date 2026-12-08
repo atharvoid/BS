@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Stage } from '../three/Stage'
 import React from 'react'
 import { Arrow } from '../components/Nav'
-import { FOCUS_AREAS, REGION_IMAGES, photoSrcSet, smallPhoto } from '../content'
+import { CTA, FOCUS_AREAS, REGION_IMAGES, photoSrcSet, smallPhoto } from '../content'
 import { FabricBrief } from '../components/FabricBrief'
 import { EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
 
@@ -14,7 +14,7 @@ export default function Textiles() {
   const { setDraft } = useEnquiryDraft()
 
   React.useEffect(() => {
-    setDraft(draft => draft.subject === 'textiles' ? draft : { ...draft, subject: 'textiles' })
+    setDraft(draft => draft.subjects.length === 1 && draft.subjects[0] === 'textiles' ? draft : { ...draft, subjects: ['textiles'] })
   }, [setDraft])
 
   return (
@@ -42,7 +42,7 @@ export default function Textiles() {
           <h1 className="page-hero__title">Textiles and fabrics from India</h1>
           <p className="page-hero__lede">Cotton, silk and blended fabrics, starting with two of India’s textile regions. Tell us what you are making and we will take it from there.</p>
           <div className="page-hero__actions">
-            <Link to="/textiles#textile-enquiry" className="btn">Start a textile enquiry <Arrow /></Link>
+            <Link to="/textiles#textile-enquiry" className="btn btn--cta">{CTA.label} <Arrow /></Link>
           </div>
         </div>
       </section>

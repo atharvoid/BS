@@ -1,55 +1,43 @@
 import React from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
-import { CustomSelect } from '../components/CustomSelect'
-import { BUSINESS, CATEGORIES, getCategory } from '../content'
+import { BriefSummary, EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
+import { WhatsAppIcon, useWhatsAppLink } from '../components/ContactDock'
+import { BUSINESS, CATEGORIES, CTA, type CategoryId } from '../content'
+import { MAX_CATEGORIES } from '../enquiry-options'
 
 export default function Enquiry() {
-  const [params, setParams] = useSearchParams()
-  const { draft, setDraft, sending } = useEnquiryDraft()
-  /* A link from a category opens with that category chosen; a plain
-     "Start an enquiry" opens on the first one. */
-  const category = getCategory(params.get('category'))
+  const [params] = useSearchParams()
+  const { setDraft } = useEnquiryDraft()
+  /* A link from a category ("Get a quote" on a dye vat) opens with that
+     category already ticked; a plain link opens with nothing chosen. */
+  const linked = params.get('category')
+  const wa = useWhatsAppLink()
 
   React.useEffect(() => {
-    setDraft((current) => ({ ...current, subject: category.id }))
-  }, [category.id, setDraft])
+    if (!CATEGORIES.some((item) => item.id === linked)) return
+    const id = linked as CategoryId
+    setDraft((current) => current.subjects.includes(id)
+      ? current
+      : { ...current, subjects: [id, ...current.subjects].slice(0, MAX_CATEGORIES) })
+  }, [linked, setDraft])
 
-  /* A themed listbox rather than a <select>: the native control is drawn by
-     the operating system, and the operating system does not have this
-     site's arrow. */
-  const categoryField = (
-    <div className="field" data-field="subject">
-      <p className="field__label" id="enquiry-category-label">Product category</p>
-      <CustomSelect
-        id="enquiry-category"
-        label="Product category"
-        value={draft.subject}
-        disabled={sending}
-        choices={CATEGORIES.map((item) => ({ value: item.id, label: item.label }))}
-        onChange={(next) => {
-          setDraft((current) => ({ ...current, subject: getCategory(next).id }))
-          setParams({ category: getCategory(next).id }, { replace: true, preventScrollReset: true })
-        }}
-      />
-    </div>
-  )
 
   return (
     <>
       <section className="enquiry-hero">
         <div className="shell">
-          <h1 className="enquiry-hero__title">Start an enquiry</h1>
-          <p className="enquiry-hero__lede">Tell us what you need or supply, and where the goods are going.</p>
+          <h1 className="enquiry-hero__title">{CTA.label}</h1>
+          <p className="enquiry-hero__lede">Tap through a few quick choices. It takes about a minute.</p>
         </div>
       </section>
       <section className="enquiry-body">
         <div className="shell">
           <div className="enquiry-body__grid">
             <div className="enquiry-body__form">
-              <EnquiryForm categoryField={categoryField} />
+              <EnquiryForm chooseCategory />
             </div>
             <aside className="enquiry-body__side" aria-label="About this enquiry">
+              <BriefSummary />
               <div className="side-card">
                 <h2 className="side-card__title">What happens next</h2>
                 <ol className="side-steps">
@@ -58,8 +46,9 @@ export default function Enquiry() {
                   <li><span>3</span>Availability, samples and terms are agreed case by case, in writing.</li>
                 </ol>
                 <div className="side-card__alt">
-                  <p className="side-card__label">Prefer email?</p>
+                  <p className="side-card__label">{wa ? 'Prefer email or WhatsApp?' : 'Prefer email?'}</p>
                   <a href={`mailto:${BUSINESS.email}`} className="side-card__mail">{BUSINESS.email}</a>
+                  {wa && <p><a href={wa} className="wa-link" target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> Chat on WhatsApp</a></p>}
                 </div>
                 <Link to="/privacy" className="tlink">How we handle your details</Link>
               </div>

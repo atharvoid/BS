@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { FABRIC_TOPICS } from '../content'
+import { CTA, FABRIC_TOPICS } from '../content'
 import { Arrow } from './Nav'
 
 /* ==========================================================================
@@ -30,8 +30,8 @@ export function FabricBrief() {
             Four answers make an enquiry easy to act on. Anything you do not know yet can be
             settled in the reply.
           </p>
-          <Link to="/textiles#textile-enquiry" className="btn">
-            Start a textile enquiry
+          <Link to="/textiles#textile-enquiry" className="btn btn--cta">
+            {CTA.label}
             <Arrow />
           </Link>
         </div>

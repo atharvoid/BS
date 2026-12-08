@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { CATEGORY_JOURNEY, IMAGE_CAPTION, photoSrcSet, smallPhoto } from '../content'
+import { CATEGORY_JOURNEY, CTA, IMAGE_CAPTION, photoSrcSet, smallPhoto } from '../content'
 import { Arrow } from './Nav'
 import { Lightbox, type LightboxImage } from './Lightbox'
 import { playSound } from './click-sound'
@@ -145,8 +145,8 @@ export function SwatchBook() {
                   <p className="vat__scope">{item.scope}</p>
                   <p className="vat__hint">{item.hint}</p>
                   <div className="vat__actions">
-                    <Link to={`/enquiry?category=${item.id}`} className="btn vat__cta">
-                      Enquire about this
+                    <Link to={`/enquiry?category=${item.id}`} className="btn btn--cta vat__cta">
+                      {CTA.label}
                       <Arrow />
                     </Link>
                     {item.to && <Link to={item.to} className="vat__more">More on textiles</Link>}
@@ -164,6 +164,11 @@ export function SwatchBook() {
             )
           })}
         </ol>
+
+        <p className="cta-row">
+          <span className="cta-row__note">Not sure which category fits?</span>
+          <Link to="/enquiry?category=general" className="tlink">Describe it and we will work it out</Link>
+        </p>
 
       </div>
       <Lightbox image={viewing} onClose={() => setViewing(null)} />

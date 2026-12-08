@@ -6,7 +6,7 @@ import { Arrow } from '../components/Nav'
 import { SwatchBook } from '../components/SwatchBook'
 import { CraftBand } from '../components/CraftBand'
 import { GlobePoster } from '../components/GlobePoster'
-import { FIRST_MESSAGE } from '../content'
+import { CTA, FIRST_MESSAGE, HERO } from '../content'
 
 /* The globe is the largest scene on the site. Loading it through the stage
    boundary keeps it off the path of the hero's own text: the headline, the lede
@@ -42,18 +42,15 @@ function Hero() {
       <div className="hero__inner shell">
         <div className="hero__copy">
           <h1 className="hero__title">
-            <span className="hero__line">From India to the World:</span>
-            <span className="hero__line hero__line--accent"><em>Seamless Global Trade</em></span>
+            <span className="hero__line">{HERO.titleLead}</span>
+            <span className="hero__line hero__line--accent"><em>{HERO.titleAccent}</em></span>
           </h1>
 
-          <p className="hero__lede">
-            A sourcing and trade coordination desk for overseas buyers, buyers in India and
-            Indian suppliers: textiles, handicrafts, food, industrial materials and more.
-          </p>
+          <p className="hero__lede">{HERO.lede}</p>
 
           <div className="hero__actions">
-            <Link to="/enquiry" className="btn">
-              Start an enquiry
+            <Link to="/enquiry" className="btn btn--cta">
+              {CTA.label}
               <Arrow />
             </Link>
             <Link to="/#products" className="hero__secondary">
@@ -101,8 +98,8 @@ export default function Overview() {
             </li>
             <li>
               <span className="process__n" aria-hidden="true">3</span>
-              <h3>Agree availability and terms</h3>
-              <p>Quantities, samples and commercial terms are agreed case by case, in writing.</p>
+              <h3>Samples, QC and shipping</h3>
+              <p>We arrange samples, check quality before dispatch and coordinate shipping, with terms agreed in writing.</p>
             </li>
           </ol>
           <div className="process__first">
@@ -114,7 +111,7 @@ export default function Overview() {
             </div>
             <div className="process__cta">
               <p>A finished specification is not required to begin.</p>
-              <Link to="/enquiry" className="btn">Start an enquiry <Arrow /></Link>
+              <Link to="/enquiry" className="btn btn--cta">{CTA.label} <Arrow /></Link>
             </div>
           </div>
         </div>

@@ -30,7 +30,9 @@ try {
         assert.equal(data['Enquiry subject'], 'Textiles & fabrics')
         assert.equal(data['Destination or business location'], 'Pune')
         assert.equal(data['Visitor type'], 'Overseas buyer')
-        assert.match(data.message, /Woven cotton fabric/)
+        assert.match(data.message, /Looking for: Cotton fabric/)
+        assert.match(data.message, /Delivery: Delivered to my port/)
+        assert.match(data.message, /Note: Mock browser test only/)
         if (scenario === 'network-error') return route.abort()
         if (scenario === 'invalid-json') return route.fulfill({ status: 200, contentType: 'application/json', body: '{' })
         if (scenario === 'captcha-required' || scenario === 'invalid-key') {
@@ -47,11 +49,25 @@ try {
     })
     const page = await context.newPage()
     await page.goto(`${origin}/enquiry?category=textiles`, { waitUntil: 'commit' })
-    await page.locator('.choice').first().click()
-    await page.locator('#requirement').fill('Mock browser test only. Woven cotton fabric requirement.')
-    await page.locator('#location').fill('Pune')
+    // One question per step: tick, then Continue (single answers move on by themselves).
+    const tick = (value) => page.locator(`.wizard .chip:has(input[value="${value}"])`).click()
+    const next = () => page.locator('.wizard__next').click()
+    await next() // textiles arrives ticked from ?category=textiles
+    await tick('overseas-buyer')
+    await tick('Cotton fabric'); await next()
+    await tick('Apparel'); await next()
+    await tick('Full container')
+    await tick('Delivered to my port')
+    await tick('None needed'); await next()
+    await tick('Within a month')
+    await page.locator('#location').fill('Pune'); await next()
     await page.locator('#name').fill('Mock verification')
     await page.locator('#email').fill('test@example.com')
+    await page.locator('#phone').fill('+91 98765 43210')
+    await page.locator('.brief__add-note').click()
+    await page.locator('#note').fill('Mock browser test only.')
+    await next()
+    await page.locator('.btn--submit').waitFor()
     // Two synchronous submissions test the in-flight guard, not just button styling.
     await page.locator('form').evaluate(form => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -59,14 +75,14 @@ try {
     })
     if (scenario === 'accepted' || scenario === 'storage-blocked') {
       await page.locator('.ack__title').waitFor({ timeout: 6000 })
-      assert.match(await page.locator('.ack__title').innerText(), /submitted/i)
+      assert.match(await page.locator('.ack__title').innerText(), /enquiry is with us/i)
     } else {
       const notice = page.locator('.form__status .notice--error')
       await notice.waitFor()
       if (scenario === 'captcha-required') assert.match(await notice.innerText(), /required CAPTCHA/)
       if (scenario === 'invalid-key') assert.match(await notice.innerText(), /access key was rejected/)
       assert.equal(new URL(page.url()).pathname, '/enquiry')
-      assert.match(await page.locator('#requirement').inputValue(), /Mock browser test/)
+      assert.match(await page.locator('.review').innerText(), /Mock browser test/)
     }
     assert.equal(requests, 1, 'One request without an interactive challenge')
     console.log(`PASS mocked ${scenario}: truthful status and one request`)

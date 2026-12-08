@@ -28,7 +28,7 @@ const NAMES: Record<string, string> = {
   '/': 'From India to the World',
   '/textiles': 'Textiles & fabrics',
   '/about': 'About',
-  '/enquiry': 'Start an enquiry',
+  '/enquiry': 'Get a free sourcing quote',
   '/enquiry/acknowledgement': 'Thank you',
   '/privacy': 'Privacy',
 }

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Arrow } from '../components/Nav'
 import {
   BUSINESS,
+  CTA,
   ABOUT_BUSINESS,
   ABOUT_VISION,
   ABOUT_GOALS,
@@ -108,8 +109,8 @@ export default function About() {
               Tell us the product, any specifications and where it is going. We reply by email.
             </p>
             <div className="about-cta__actions">
-              <Link to="/enquiry" className="btn">
-                Start an enquiry
+              <Link to="/enquiry" className="btn btn--cta">
+                {CTA.label}
                 <Arrow />
               </Link>
               <a href={`mailto:${BUSINESS.email}`} className="btn btn--ghost">
