@@ -1096,6 +1096,140 @@ html { scroll-padding-top: 4.6rem; }
   .about-vision__grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* ---- About: sample tags beside the hero --------------------------------- */
+/* Three tags as a sample room would pin them: the same clipped card and
+   eyelet as the enquiry's category tags, a photo on each, the foot dipped
+   in the category's dye. No string (see the category tags). */
+.about-hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+}
+.about-tags { margin: 0; }
+.about-tags__rack {
+  position: relative;
+  aspect-ratio: 10 / 7.6;
+}
+.about-tag {
+  --notch: 1.1rem;
+  position: absolute;
+  top: 0;
+  width: 44%;
+  aspect-ratio: 3 / 4.4;
+  display: flex;
+  flex-direction: column;
+  padding: 2.1rem 0.7rem 0;
+  background: var(--paper, var(--cotton-lit));
+  clip-path: polygon(var(--notch) 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%, 0 var(--notch));
+  filter: drop-shadow(0 1px 0 var(--rule));
+  transform-origin: 50% 0.9rem;
+  transition: rotate 420ms var(--ease-out);
+}
+/* The foot of each tag carries its dye, as the enquiry tags do when picked. */
+.about-tag::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.4rem;
+  background: var(--swatch);
+}
+.about-tag:nth-child(1) { left: 1%; top: 0.6rem; rotate: -6deg; z-index: 1; }
+.about-tag:nth-child(2) { left: 28%; top: 1.6rem; rotate: 1.5deg; z-index: 2; }
+.about-tag:nth-child(3) { left: 55%; top: 0.3rem; rotate: 6deg; z-index: 3; }
+.about-tags:hover .about-tag:nth-child(1) { rotate: -8deg; }
+.about-tags:hover .about-tag:nth-child(3) { rotate: 8deg; }
+.about-tag__eyelet {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: -0.35rem;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--fg) 24%, var(--paper, var(--cotton-lit)));
+  background: var(--bg);
+}
+.about-tag img {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+}
+.about-tag__docket {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0 3rem;
+  color: var(--fg-mute);
+  font-family: var(--f-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.about-tag__docket span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.about-tags__caption {
+  margin-top: 0.6rem;
+  color: var(--fg-mute);
+  font-family: var(--f-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.03em;
+}
+:root[data-theme='dark'] .about-tag { --paper: var(--cotton-deep); }
+
+/* ---- About: the shade card beside the vision ----------------------------- */
+.about-vision__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); align-items: center; }
+.shade-card {
+  --notch: 1rem;
+  padding: 1.1rem 1.1rem 1.25rem;
+  background: var(--cotton-lit);
+  clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, 0 100%, 0 var(--notch));
+  rotate: 1deg;
+}
+.shade-card__head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 0.8rem;
+  color: var(--fg-mute);
+  font-family: var(--f-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.shade-card__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.shade-card__band {
+  --on-dye: var(--paper, #faf5ea);
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  padding: 0.85rem 0.9rem;
+  background: var(--swatch);
+  color: var(--on-dye);
+}
+.shade-card__band[data-dye='agriculture-food'] { --on-dye: var(--ink); }
+.shade-card__num { font-family: var(--f-mono); font-size: var(--fs-micro); opacity: 0.8; }
+.shade-card__name {
+  font-family: var(--f-display);
+  font-variation-settings: var(--fraunces-tight);
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+:root[data-theme='dark'] .shade-card { background: var(--cotton); }
+:root[data-theme='dark'] .shade-card__band { --on-dye: #faf5ea; }
+:root[data-theme='dark'] .shade-card__band[data-dye='agriculture-food'] { --on-dye: var(--ink); }
+
+@media (max-width: 900px) {
+  .about-hero__inner { grid-template-columns: minmax(0, 1fr); }
+  .about-tags { max-width: 24rem; }
+  .about-vision__grid { grid-template-columns: minmax(0, 1fr); }
+  .shade-card { max-width: 24rem; rotate: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-tag { transition: none; }
+}
+
 /* ---- Press ---------------------------------------------------------------
    Everything that can be pressed gives a little under the finger at once
    and springs back as it is let go, so a press is felt before whatever it

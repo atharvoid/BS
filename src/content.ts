@@ -153,7 +153,7 @@ export const CRAFT = {
 
 export const ABOUT_BUSINESS = {
   eyebrow: 'About',
-  title: 'Trade coordination and export sourcing in India',
+  title: 'Your sourcing partner in India',
   lede: 'We connect overseas buyers and buyers in India with Indian suppliers, and help each side agree what is needed before anything is ordered.',
 } as const
 

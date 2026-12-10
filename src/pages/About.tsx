@@ -3,17 +3,45 @@ import {
   ABOUT_BUSINESS,
   ABOUT_VISION,
   ABOUT_STANDARDS,
+  CATEGORIES,
+  CATEGORY_IMAGES,
+  smallPhoto,
 } from '../content'
 
-export default function About() {
+/* Three sample tags pinned beside the hero, one per kind of goods, each
+   dyed at its foot in that category's colour. Decoration: the caption is
+   the only part read out. */
+const HERO_TAGS = [
+  { id: 'textiles', short: 'Textiles' },
+  { id: 'handicrafts', short: 'Crafts' },
+  { id: 'agriculture-food', short: 'Food' },
+] as const
 
+export default function About() {
   return (
     <div className="about-page">
       <section className="about-hero">
         <div className="shell about-hero__inner">
-          <p className="eyebrow eyebrow--bare">{ABOUT_BUSINESS.eyebrow}</p>
-          <h1 className="about-hero__title">{ABOUT_BUSINESS.title}</h1>
-          <p className="about-hero__lede">{ABOUT_BUSINESS.lede}</p>
+          <div className="about-hero__text">
+            <p className="eyebrow eyebrow--bare">{ABOUT_BUSINESS.eyebrow}</p>
+            <h1 className="about-hero__title">{ABOUT_BUSINESS.title}</h1>
+            <p className="about-hero__lede">{ABOUT_BUSINESS.lede}</p>
+          </div>
+          <figure className="about-tags">
+            <div className="about-tags__rack" aria-hidden="true">
+              {HERO_TAGS.map(({ id, short }, i) => (
+                <div className="about-tag" data-dye={id} key={id}>
+                  <span className="about-tag__eyelet" />
+                  <img src={smallPhoto(CATEGORY_IMAGES[id].src)} alt="" width={800} height={600} decoding="async" />
+                  <span className="about-tag__docket">
+                    <span>No. {String(i + 1).padStart(2, '0')}</span>
+                    <span>{short}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <figcaption className="about-tags__caption">Representative images, not photographs of supplier stock.</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -32,6 +60,18 @@ export default function About() {
               </figcaption>
             </figure>
 
+            {/* A dyer's shade card: the six categories we source, one dye each. */}
+            <div className="shade-card reveal">
+              <p className="shade-card__head"><span>Shade card</span><span>{CATEGORIES.length} categories</span></p>
+              <ul className="shade-card__list">
+                {CATEGORIES.map((c, i) => (
+                  <li className="shade-card__band" data-dye={c.id} key={c.id}>
+                    <span className="shade-card__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="shade-card__name">{c.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </section>
