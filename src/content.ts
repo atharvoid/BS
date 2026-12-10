@@ -51,9 +51,9 @@ export function whatsappLink(topic?: string) {
 
 export const CATEGORIES = [
   { id: 'textiles', hs: 'HS 50–63', label: 'Textiles & fabrics', scope: 'Fabrics, yarns, made-ups', hint: 'Tell us the fabric, intended use and finish. Include a sample reference or approximate quantity if you have one.' },
-  { id: 'handicrafts', hs: 'HS 44 · 46 · 69', label: 'Handicrafts & home decor', scope: 'Pottery, woodwork, decor', hint: 'Describe the item, material, dimensions and finish. Mention any reference images you have.' },
+  { id: 'handicrafts', hs: 'HS by product', label: 'Handicrafts & home decor', scope: 'Pottery, woodwork, decor', hint: 'Describe the item, material, dimensions and finish. Mention any reference images you have.' },
   { id: 'agriculture-food', hs: 'HS 01–24', label: 'Agriculture & food', scope: 'Grains, spices, produce', hint: 'Name the crop or food product. Include the grade, quantity and packing if known.' },
-  { id: 'industrial-materials', hs: 'HS 72–83', label: 'Industrial materials', scope: 'Metals and components', hint: 'Name the material or component. Include its grade, specification or reference if available.' },
+  { id: 'industrial-materials', hs: 'HS by product', label: 'Industrial materials', scope: 'Metals and components', hint: 'Name the material or component. Include its grade, specification or reference if available.' },
   { id: 'organic-sustainable', hs: 'HS by product', label: 'Organic & sustainable products', scope: 'Organic, natural, recycled', hint: 'Name the product and what makes it organic or sustainable for you.' },
   { id: 'general', hs: 'HS any chapter', label: 'Other sourcing requests', scope: 'Anything else you need', hint: 'Tell us what you need or supply, how it will be used and where it is going.' },
 ] as const
