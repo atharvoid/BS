@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import { BUSINESS, CATEGORIES, ENQUIRY_FIELDS, getCategory, whatsappTextLink, type CategoryId } from '../content'
 import { MAX_CATEGORIES, locationQuestion, questionsFor, type Question, type RoleId } from '../enquiry-options'
 import { PlaceSearch } from './PlaceSearch'
+import { CategoryIcon } from './CategoryIcon'
+import { WhatsAppIcon } from './WhatsAppIcon'
 
 const ENDPOINT = 'https://api.web3forms.com/submit'
 const UNCONFIRMED = 'We couldn’t confirm your submission. Check before sending it again.'
@@ -64,7 +66,14 @@ const EMPTY: EnquiryDraft = {
 /** What the acknowledgement page echoes back after a send: the reply address
  *  and the brief. Held in memory only (gone on reload), never written to
  *  storage, so form entries are still not persisted. */
-export type SentEcho = { email: string; requirement: string }
+export type SentEcho = {
+  email: string
+  requirement: string
+  /** wa.me link carrying the whole enquiry, for forwarding it on WhatsApp. */
+  whatsapp: string | null
+  /** How it was sent: by the form (email), or handed to WhatsApp. */
+  channel: 'email' | 'whatsapp'
+}
 
 type EnquiryContextValue = {
   draft: EnquiryDraft
@@ -73,6 +82,9 @@ type EnquiryContextValue = {
   setSending: React.Dispatch<React.SetStateAction<boolean>>
   sent: SentEcho | null
   setSent: React.Dispatch<React.SetStateAction<SentEcho | null>>
+  /** The visitor came from the WhatsApp button: send hands the enquiry to WhatsApp. */
+  viaWhatsApp: boolean
+  setViaWhatsApp: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 const EnquiryContext = React.createContext<EnquiryContextValue | null>(null)
@@ -81,7 +93,12 @@ export function EnquiryProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = React.useState<EnquiryDraft>(EMPTY)
   const [sending, setSending] = React.useState(false)
   const [sent, setSent] = React.useState<SentEcho | null>(null)
-  return <EnquiryContext.Provider value={{ draft, setDraft, sending, setSending, sent, setSent }}>{children}</EnquiryContext.Provider>
+  const [viaWhatsApp, setViaWhatsApp] = React.useState(false)
+  return (
+    <EnquiryContext.Provider value={{ draft, setDraft, sending, setSending, sent, setSent, viaWhatsApp, setViaWhatsApp }}>
+      {children}
+    </EnquiryContext.Provider>
+  )
 }
 
 export function useEnquiryDraft() {
@@ -241,7 +258,7 @@ type Step = {
 
 export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps) {
   const navigate = useNavigate()
-  const { draft, setDraft, sending, setSending, setSent } = useEnquiryDraft()
+  const { draft, setDraft, sending, setSending, setSent, viaWhatsApp } = useEnquiryDraft()
   const [errors, setErrors] = React.useState<Errors>({})
   const [submitError, setSubmitError] = React.useState('')
   const [noteOpen, setNoteOpen] = React.useState(false)
@@ -398,11 +415,21 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
     goTo(id, 'back')
   }
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault()
     // Enter in a text box on any step but the last means "Continue".
     if (step.id !== 'review') { next(); return }
-    if (!enquiryAccessKey || request.current || sending) return
+    void send(viaWhatsApp ? 'whatsapp' : 'email')
+  }
+
+  /** Email: the form posts to Web3Forms and waits for it to accept.
+   *  WhatsApp: the visitor's WhatsApp opens at once with every answer written
+   *  out (while the press still counts as theirs, or browsers block the
+   *  window); a copy is posted to Web3Forms in the background when the form
+   *  is configured, so the business keeps a record either way. */
+  const send = async (channel: 'email' | 'whatsapp') => {
+    if (request.current || sending) return
+    if (channel === 'email' && !enquiryAccessKey) return
     // Only an automated form-filler ticks the hidden trap box; send nothing.
     if (form.current?.querySelector<HTMLInputElement>('input[name="botcheck"]')?.checked) return
     setSubmitError('')
@@ -419,13 +446,18 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
 
     const snapshot = { ...draft }
     const rows = briefRows(snapshot)
-
-    /* WhatsApp first, while the click still counts as the visitor's own
-       action (browsers block windows opened later). Their WhatsApp opens with
-       the whole enquiry written out; they press send. The email below is the
-       copy that always reaches the business. */
     const wa = whatsappTextLink(whatsappText(snapshot))
-    if (wa) window.open(wa, '_blank', 'noopener')
+    const finish = () => {
+      writeReceipt({ subject: snapshot.subjects[0], role: snapshot.role, at: new Date().toISOString() })
+      setSent({ email: snapshot.email.trim(), requirement: rows.slice(2).map(([l, v]) => `${l}: ${v}`).join('\n'), whatsapp: wa, channel })
+      setDraft({ ...EMPTY, subjects: snapshot.subjects })
+      navigate('/enquiry/acknowledgement')
+    }
+
+    if (channel === 'whatsapp') {
+      if (!wa) return
+      window.open(wa, '_blank', 'noopener')
+    }
 
     const controller = new AbortController()
     request.current = controller
@@ -445,6 +477,21 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
       'Enquiry subject': categoryLabels(snapshot),
     }
     for (const [label, value] of rows) if (!(label in payload)) payload[label] = value
+
+    if (channel === 'whatsapp') {
+      /* WhatsApp has it now; the email copy must not hold the visitor up,
+         and keepalive lets it finish even as the page changes. */
+      if (enquiryAccessKey) {
+        const body = new FormData()
+        for (const [field, value] of Object.entries(payload)) body.set(field, value)
+        body.set('subject', `${payload.subject} (sent on WhatsApp)`)
+        fetch(ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body, keepalive: true }).catch(() => {})
+      }
+      request.current = null
+      setSending(false)
+      finish()
+      return
+    }
 
     const timeout = window.setTimeout(() => controller.abort(), 20_000)
     try {
@@ -466,10 +513,7 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
         setSubmitError(UNCONFIRMED)
         return
       }
-      writeReceipt({ subject: snapshot.subjects[0], role: snapshot.role, at: new Date().toISOString() })
-      setSent({ email: snapshot.email.trim(), requirement: rows.slice(2).map(([l, v]) => `${l}: ${v}`).join('\n') })
-      setDraft({ ...EMPTY, subjects: snapshot.subjects })
-      navigate('/enquiry/acknowledgement')
+      finish()
     } catch {
       if (request.current === controller) setSubmitError(UNCONFIRMED)
     } finally {
@@ -563,7 +607,7 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
                 <label key={item.id} className={`chip chip--category ${on ? 'is-on' : ''} ${full ? 'is-full' : ''}`} data-dye={item.id}>
                   <input type="checkbox" name="subject" value={item.id} checked={on} disabled={full} onChange={() => toggleSubject(item.id)} />
                   <Tick />
-                  <span className="chip__swatch" aria-hidden="true" />
+                  <span className="chip__icon" aria-hidden="true"><CategoryIcon id={item.id} /></span>
                   <span className="chip__text">{item.label}<small>{item.scope}</small></span>
                 </label>
               )
@@ -672,8 +716,8 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
           </div>
         </dl>
         <p className={`form__note ${replyTo ? 'form__note--reply' : ''}`}>
-          {usesWhatsApp
-            ? <>Sending opens WhatsApp with your enquiry written out, ready to send. A copy reaches us by email{replyTo ? <> and we reply to <strong className="form__reply-to">{replyTo}</strong></> : ''}.</>
+          {viaWhatsApp && usesWhatsApp
+            ? <>WhatsApp opens with your answers written out. Press send there and it reaches us.</>
             : replyTo
               ? <>A person reads it and replies to <strong className="form__reply-to">{replyTo}</strong>.</>
               : 'A person reads every enquiry and replies by email.'}
@@ -723,15 +767,26 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
             </button>
           ) : <span />}
 
-          {isReview ? (
-            <button className="btn btn--cta btn--submit" type="submit" disabled={sending || !enquiryAccessKey}>
-              {sending ? 'Sending…' : 'Send enquiry'}
-              {!sending && (
-                <svg className="btn__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="M2 12 12 2M5 2h7v7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
-                </svg>
-              )}
+          {isReview && viaWhatsApp && usesWhatsApp ? (
+            <button className="btn btn--cta btn--submit btn--wa" type="submit" disabled={sending}>
+              <WhatsAppIcon /> Send on WhatsApp
             </button>
+          ) : isReview ? (
+            <div className="wizard__send">
+              {usesWhatsApp && (
+                <button type="button" className="wizard__wa" onClick={() => void send('whatsapp')} disabled={sending}>
+                  <WhatsAppIcon /> Or send it on WhatsApp
+                </button>
+              )}
+              <button className="btn btn--cta btn--submit" type="submit" disabled={sending || !enquiryAccessKey}>
+                {sending ? 'Sending…' : 'Send enquiry'}
+                {!sending && (
+                  <svg className="btn__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="M2 12 12 2M5 2h7v7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+                  </svg>
+                )}
+              </button>
+            </div>
           ) : showContinue ? (
             <button type="button" className="btn wizard__next" onClick={next}>
               {returnToReview ? 'Save' : 'Continue'}

@@ -61,11 +61,19 @@
 }
 
 /* ---- WhatsApp ------------------------------------------------------------- */
-.wa-fab {
+/* The button, and the card it opens above itself. */
+.wa-chat {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
   z-index: calc(var(--z-nav) - 1);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  transition: bottom 360ms var(--ease-out);
+}
+.wa-fab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
@@ -79,20 +87,126 @@
   font-size: 0.9rem;
   font-weight: 500;
   box-shadow: 0 6px 20px rgba(18, 16, 13, 0.14);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
   transition: background 260ms var(--ease-out), color 260ms var(--ease-out), scale 460ms var(--ease-spring);
 }
 .wa-fab svg { width: 22px; height: 22px; flex: none; }
-.wa-fab:hover { background: var(--wa); color: var(--cotton-lit); }
+.wa-fab__icon { display: grid; place-items: center; }
+.wa-fab:hover,
+.wa-chat[data-open='true'] .wa-fab { background: var(--wa); color: var(--cotton-lit); }
 .wa-fab:focus-visible { outline: 2px solid var(--wa); outline-offset: 3px; }
 .wa-fab:active { scale: 0.95; transition-duration: 90ms; }
 @media (max-width: 760px) {
   .wa-fab { width: 52px; height: 52px; padding: 0; justify-content: center; }
   .wa-fab__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* Sits above the quote bar while it is up. */
-  body:has(.quote-bar[data-shown='true']) .wa-fab { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  body:has(.quote-bar[data-shown='true']) .wa-chat { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
-body:has(.drawer--open) .wa-fab,
+body:has(.drawer--open) .wa-chat,
 body:has(.drawer--open) .quote-bar { visibility: hidden; }
+
+/* The card: a short greeting and three ready-made first messages. */
+.wa-chat__panel {
+  width: min(21.5rem, calc(100vw - 2rem));
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--cotton-lit);
+  color: var(--fg);
+  font-family: var(--f-sans);
+  box-shadow: 0 18px 48px rgba(18, 16, 13, 0.2), 0 2px 6px rgba(18, 16, 13, 0.08);
+  transform-origin: bottom right;
+  animation: wa-chat-in 280ms var(--ease-out);
+}
+.wa-chat__panel[hidden] { display: none; }
+@keyframes wa-chat-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+.wa-chat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 0.8rem 0.9rem 1rem;
+  background: color-mix(in srgb, var(--wa) 10%, var(--cotton-lit));
+  border-bottom: 1px solid var(--rule);
+}
+.wa-chat__head > div { flex: 1; min-width: 0; }
+.wa-chat__avatar {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--wa);
+  color: var(--cotton-lit);
+}
+.wa-chat__avatar svg { width: 1.35rem; height: 1.35rem; }
+.wa-chat__name { margin: 0; font-weight: 600; font-size: 0.95rem; letter-spacing: 0.01em; }
+.wa-chat__sub { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--fg-mute); }
+.wa-chat__close {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-mute);
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+.wa-chat__close svg { width: 0.85rem; height: 0.85rem; }
+.wa-chat__close:hover { background: var(--rule-soft); color: var(--fg); }
+.wa-chat__close:focus-visible { outline: 2px solid var(--wa); outline-offset: 1px; }
+.wa-chat__body { padding: 1rem 1rem 0.4rem; }
+.wa-chat__bubble {
+  position: relative;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 4px 14px 14px 14px;
+  background: color-mix(in srgb, var(--wa) 9%, var(--cotton));
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.wa-chat__prompt {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-mute);
+}
+.wa-chat__options { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.wa-chat__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  color: var(--fg);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+.wa-chat__option svg { width: 0.85rem; height: 0.85rem; flex: none; color: var(--wa); transition: translate 260ms var(--ease-out); }
+.wa-chat__option:hover { border-color: var(--wa); background: color-mix(in srgb, var(--wa) 7%, transparent); }
+.wa-chat__option:hover svg { translate: 3px 0; }
+.wa-chat__option:focus-visible { outline: 2px solid var(--wa); outline-offset: 2px; }
+.wa-chat__foot {
+  margin: 0;
+  padding: 0.6rem 1rem 0.85rem;
+  font-size: 0.78rem;
+  color: var(--fg-mute);
+}
 
 .wa-link {
   display: inline-flex;
@@ -104,6 +218,54 @@ body:has(.drawer--open) .quote-bar { visibility: hidden; }
 .wa-link svg { width: 1.1em; height: 1.1em; }
 
 @media (prefers-reduced-motion: reduce) {
-  .quote-bar { transition: none; }
+  .quote-bar, .wa-chat { transition: none; }
   .wa-fab:active { scale: none; }
+  .wa-chat__panel { animation: none; }
 }
+
+/* ---- WhatsApp in the enquiry flow ------------------------------------------ */
+/* The popup's quote choice: the main one, with a second line. */
+.wa-chat__option--main { border-color: color-mix(in srgb, var(--wa) 45%, var(--rule)); }
+.wa-chat__option--main small { display: block; margin-top: 0.15rem; font-size: 0.76rem; font-weight: 400; color: var(--fg-mute); }
+
+/* A button in WhatsApp's colour: the last step when the visitor came from
+   WhatsApp, and the forward button on the thank-you page. */
+.btn--wa { gap: 0.55em; background: var(--wa); border-color: var(--wa); color: #fff; }
+.btn--wa:hover { background: color-mix(in srgb, var(--wa) 86%, #000); border-color: transparent; color: #fff; }
+.btn--wa svg { width: 1.15em; height: 1.15em; flex: none; }
+:root[data-theme='dark'] .btn--wa,
+:root[data-theme='dark'] .btn--wa:hover { color: #0f1a12; }
+
+/* Review step, normal visit: WhatsApp as a quiet alternative beside Send. */
+.wizard__send { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.75rem 1.25rem; }
+.wizard__wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.4rem 0;
+  border: 0;
+  background: none;
+  color: var(--wa);
+  font: 500 0.92rem var(--f-sans);
+  cursor: pointer;
+}
+.wizard__wa svg { width: 1.1em; height: 1.1em; }
+.wizard__wa:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .wizard__send { flex-direction: column-reverse; align-items: stretch; }
+  .wizard__wa { justify-content: center; }
+}
+
+/* Enquiry side card: email and WhatsApp as two matching rows, icon then text. */
+.side-card__contact { display: grid; gap: 0.55rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.side-card__contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 0;
+  margin: 0;
+  font-weight: 500;
+}
+.side-card__contact svg { width: 1.15rem; height: 1.15rem; flex: none; }
+.side-card__contact span { overflow-wrap: anywhere; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
+.side-card__contact a:hover span { border-bottom-color: currentColor; }

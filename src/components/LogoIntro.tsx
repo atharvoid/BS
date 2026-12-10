@@ -99,15 +99,22 @@ export function LogoIntro() {
       setIntroPhase('drawing')
       const origin = art.getBoundingClientRect()
       try {
-        for (const path of paths) {
-          const length = path.getTotalLength()
+        /* Every read first, then every write. Reading a path's computed fill
+           after writing the previous path's style made the browser restyle the
+           whole page once per path: 1-2 s of frozen start-up on a slow phone. */
+        const measured = paths.map((path) => ({
+          path,
+          length: path.getTotalLength(),
+          fill: path.dataset.draw === 'ship' ? '' : getComputedStyle(path).fill,
+        }))
+        for (const { path, length, fill } of measured) {
           const ship = path.dataset.draw === 'ship'
           const isName = path.dataset.draw === 'name'
           path.style.strokeDasharray = String(length)
           path.style.strokeDashoffset = String(length)
           path.style.fillOpacity = '0'
           if (!ship) {
-            path.style.stroke = getComputedStyle(path).fill
+            path.style.stroke = fill
             path.style.strokeWidth = '.7px'
           }
           /* Every stroke is drawn across the same window, so the mark reads as

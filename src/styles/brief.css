@@ -2,7 +2,7 @@
    The enquiry, one question at a time.
 
    Layout of the card, top to bottom:
-     meter   Step 3 of 9 · Quantity, and a gold thread that fills
+     meter   Step 3 of 9 Â· Quantity, and a gold thread that fills
      step    the question (large), a hint, the answers
      nav     Back on the left, Continue / Send on the right
 
@@ -185,26 +185,29 @@
 .chips--cards .chip__text,
 .chip--role .chip__text { font-weight: 500; }
 
-/* Categories: a swatch of each category's dye. */
-/* Categories: the same card as every other step (tick, then text), with a
-   cut of each category's dye between, like a sample in a swatch book: pinked
-   edge, a faint weave, a little sheen. Ticked, the sample lifts a touch. */
-.chip--category { align-items: center; gap: 0.8rem; padding: 0.6rem 0.9rem 0.6rem 0.8rem; }
-.chip__swatch {
-  width: 2.3rem;
-  height: 2.9rem;
+/* Categories: the same card as every other step (tick, then text), with the
+   category's own line icon on a soft tile of its dye. Ticked, the tile fills
+   with the dye and the icon turns light. */
+.chip--category { align-items: center; gap: 0.8rem; padding: 0.65rem 0.9rem 0.65rem 0.8rem; }
+.chip__icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
   flex: none;
-  background-color: var(--swatch);
-  background-image:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 55%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
-  clip-path: polygon(0 0, 84% 0, 100% 7.14%, 84% 14.29%, 100% 21.43%, 84% 28.57%, 100% 35.71%, 84% 42.86%, 100% 50.00%, 84% 57.14%, 100% 64.29%, 84% 71.43%, 100% 78.57%, 84% 85.71%, 100% 92.86%, 84% 100.00%, 0 100%);
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
-  transition: translate 320ms var(--ease-spring), rotate 320ms var(--ease-spring);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--swatch) 11%, transparent);
+  color: color-mix(in srgb, var(--swatch) 82%, var(--fg));
+  transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out), scale 320ms var(--ease-spring);
 }
-.chip--category:hover .chip__swatch { rotate: -3deg; }
-.chip--category.is-on .chip__swatch { translate: 0 -2px; rotate: -4deg; }
+.chip__icon svg { width: 1.45rem; height: 1.45rem; }
+/* The dyes are deep; on the dark ground the tile and icon take more light. */
+:root[data-theme='dark'] .chip__icon {
+  background: color-mix(in srgb, var(--swatch) 26%, transparent);
+  color: color-mix(in srgb, var(--swatch) 40%, var(--fg));
+}
+.chip--category:hover .chip__icon { scale: 1.05; }
+.chip--category.is-on .chip__icon { background: var(--swatch); color: #fff; }
 .chip--category.is-on .chip__tick { background: var(--swatch); border-color: var(--swatch); color: #fff; }
 .chip--category .chip__text { font-weight: 500; }
 [data-dye='textiles'] { --swatch: var(--dye-textiles); }
@@ -380,7 +383,7 @@
   .chips--cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .chips--roles { grid-template-columns: minmax(0, 1fr); }
   .chips--category { grid-template-columns: minmax(0, 1fr); }
-  .chip__swatch { width: 2.1rem; height: 2.6rem; }
+  .chip__icon { width: 2.4rem; height: 2.4rem; }
   .chip { min-height: 52px; font-size: 0.95rem; }
   .step-contact { grid-template-columns: minmax(0, 1fr); }
   .review__row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -398,8 +401,11 @@
     border-top: 1px solid var(--rule);
   }
   .wizard__nav .btn { min-width: 0; flex: 0 1 12rem; }
-  /* The floating WhatsApp button would sit on Continue; the side card links it. */
-  body:has(.wizard) .wa-fab { display: none; }
+  /* The floating WhatsApp button would sit on Continue: it steps aside while
+     the form is on screen (ContactDock sets data-tucked). */
+  .wa-chat[data-tucked='true'] { opacity: 0; translate: 0 12px; pointer-events: none; visibility: hidden; }
+  .wa-chat { transition: bottom 360ms var(--ease-out), opacity 220ms var(--ease-out), translate 220ms var(--ease-out), visibility 0s linear 0s; }
+  .wa-chat[data-tucked='true'] { transition: bottom 360ms var(--ease-out), opacity 220ms var(--ease-out), translate 220ms var(--ease-out), visibility 0s linear 220ms; }
 }
 @media (max-width: 340px) {
   .chips--grid { grid-template-columns: minmax(0, 1fr); }
@@ -407,7 +413,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wizard__step, .wizard input.chip-other, .brief-summary__row { animation: none; }
-  .wizard__track span, .chip, .chip__tick svg, .chip__swatch { transition: none; }
+  .wizard__track span, .chip, .chip__tick svg, .chip__icon { transition: none; }
   .place[data-loading='true']::after { animation-duration: 2s; }
 }
 

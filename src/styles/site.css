@@ -402,7 +402,8 @@
 
 .drag-hint {
   position: absolute;
-  right: clamp(1.2rem, 3.5vw, 2.5rem);
+  /* Clear of the WhatsApp button, which holds the screen's bottom-right corner. */
+  right: calc(clamp(1.2rem, 3.5vw, 2.5rem) + 9.5rem);
   bottom: clamp(1.5rem, 3.5vw, 2.5rem);
   z-index: 3;
   display: inline-flex;
@@ -1474,6 +1475,10 @@ fieldset .field__label { float: none; }
   text-align: center;
   color: var(--paper);
 }
+.veil__name[hidden], .veil__mark[hidden] { display: none; }
+/* Going home, the cloth carries the logo rather than a phrase. */
+.veil__mark { display: block; --brand-mark: var(--gold); --brand-name: var(--gold); }
+.veil__logo { display: block; width: clamp(7rem, 14vw, 10.5rem); height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .veil { display: none; }
 }

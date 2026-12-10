@@ -732,6 +732,7 @@ const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4)
 function Frame({ children, compact = false, capture = false }: { children: React.ReactNode; compact?: boolean; capture?: boolean }) {
   const size = useThree((s) => s.size)
   const viewport = useThree((s) => s.viewport)
+  const camera = useThree((s) => s.camera)
   const session = useSceneSession()
   /* The arithmetic lives in globe-frame.ts so the still image can use exactly
      the same numbers and land in exactly the same place. */
@@ -790,8 +791,18 @@ function Frame({ children, compact = false, capture = false }: { children: React
     const away = viewport.width * 0.5 + frame.radius * 1.2 + Math.max(0, -frame.x)
     g.position.x = frame.x + (1 - easeOutCubic(p)) * away
     g.position.y = frame.y
+    /* "Facing India" means facing the camera from where the globe actually
+       sits. The globe rests right of centre, so a globe that faced straight
+       down the axis showed India near its right-hand edge, while the still
+       image (captured centred) showed it in the middle: the swap from still
+       to live looked like a different globe. Turning toward the camera makes
+       the two the same view. */
+    const camZ = camera.position.z
+    const aimY = Math.atan2(-frame.x, camZ)
+    const aimX = Math.atan2(frame.y, Math.hypot(frame.x, camZ))
     /* Fast spin that slows to nothing, ending on the India-facing angle. */
-    r.rotation.y = (1 - easeOutQuart(p)) * ENTRY_TURNS * Math.PI * 2
+    r.rotation.y = (1 - easeOutQuart(p)) * ENTRY_TURNS * Math.PI * 2 + aimY
+    r.rotation.x = aimX
   })
 
   return (

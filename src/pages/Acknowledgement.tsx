@@ -21,7 +21,12 @@ export default function Acknowledgement() {
             <>
               <h1 className="ack__title">Thank you, your enquiry is with us</h1>
               <div className="ack__notice">
-                {sent ? (
+                {sent?.channel === 'whatsapp' ? (
+                  <>
+                    WhatsApp opened with your answers written out. Press send there and it reaches us. If it did not
+                    open, use the button below.
+                  </>
+                ) : sent ? (
                   <>
                     A person will read it and reply to <strong>{sent.email}</strong>. If that address is wrong,
                     or you do not hear back, write to{' '}<a href={`mailto:${enquiryContact}`}>{enquiryContact}</a>.
@@ -50,8 +55,12 @@ export default function Acknowledgement() {
             <Link to={receipt ? '/' : '/enquiry'} className="btn">
               {receipt ? 'Back to the home page' : CTA.label}<Arrow />
             </Link>
-            {receipt && wa && (
-              <a href={wa} className="wa-link" target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> Follow up on WhatsApp</a>
+            {receipt && (sent?.whatsapp ?? wa) && (
+              /* The whole brief, ready to send to the business number. */
+              <a href={sent?.whatsapp ?? wa ?? undefined} className="btn btn--wa" target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon />
+                {sent?.channel === 'whatsapp' ? 'Open WhatsApp again' : sent?.whatsapp ? 'Forward your answers on WhatsApp' : 'Follow up on WhatsApp'}
+              </a>
             )}
           </div>
         </div>

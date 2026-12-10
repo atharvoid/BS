@@ -1,21 +1,17 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { CTA, getCategory, whatsappLink } from '../content'
+import { BUSINESS, CTA, getCategory, whatsappLink, whatsappTextLink } from '../content'
 import { Arrow } from './Nav'
+import { WhatsAppIcon } from './WhatsAppIcon'
 
 /* Two things that follow the visitor down every page:
-   - the WhatsApp button (only once a number is set in content.ts), whose
-     opening line names the category of the page it was pressed on;
+   - the WhatsApp button (only once a number is set in content.ts). It opens a
+     small card with a few ready-made first messages, each naming the category
+     of the page it was pressed on, so the chat starts with context;
    - on a phone, a slim quote bar that rises once the page's own hero CTA has
      scrolled out of view. Not on the enquiry pages: the form is the CTA there. */
 
-export function WhatsAppIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.2 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .2-1.2c-.1-.1-.2-.2-.4-.3Z" />
-    </svg>
-  )
-}
+export { WhatsAppIcon }
 
 /** The category a page is about, in words that fit "sourcing help with …". */
 function usePageTopic() {
@@ -32,9 +28,126 @@ export function useWhatsAppLink() {
   return whatsappLink(usePageTopic())
 }
 
+/** The first messages offered in the card. */
+function starters(topic?: string): { label: string; text: string; to?: string }[] {
+  const hi = `Hi ${BUSINESS.name},`
+  return [
+    { label: 'Get a free sourcing quote', text: '', to: '/enquiry?via=whatsapp' },
+    { label: topic ? `Ask about ${topic}` : 'Ask about a product', text: `${hi} I have a question about sourcing ${topic ?? 'a product'} from India.` },
+    { label: 'I am a supplier in India', text: `${hi} I'm a supplier in India and would like to talk about working with you.` },
+  ]
+}
+
+function WhatsAppChat() {
+  const topic = usePageTopic()
+  const [open, setOpen] = React.useState(false)
+  const root = React.useRef<HTMLDivElement>(null)
+  const button = React.useRef<HTMLButtonElement>(null)
+  const panelId = React.useId()
+  const { pathname } = useLocation()
+
+  // A new page closes the card.
+  React.useEffect(() => setOpen(false), [pathname])
+
+  /* On a phone the button would cover the form's Continue, so it steps aside
+     while a form is on screen. */
+  const [tucked, setTucked] = React.useState(false)
+  React.useEffect(() => {
+    setTucked(false)
+    const form = document.querySelector('.wizard')
+    if (!form) return
+    const phone = matchMedia('(max-width: 760px)')
+    let inView = false
+    const update = () => setTucked(inView && phone.matches)
+    const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; update() })
+    observer.observe(form)
+    phone.addEventListener('change', update)
+    return () => { observer.disconnect(); phone.removeEventListener('change', update) }
+  }, [pathname])
+  React.useEffect(() => { if (tucked) setOpen(false) }, [tucked])
+
+  React.useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      button.current?.focus()
+    }
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    // Focus the first choice, so the keyboard lands inside the card.
+    root.current?.querySelector<HTMLElement>('.wa-chat__option')?.focus({ preventScroll: true })
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
+
+  const link = (text: string) => whatsappTextLink(text) ?? undefined
+  const arrow = <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" /></svg>
+
+  return (
+    <div ref={root} className="wa-chat" data-open={open} data-tucked={tucked}>
+      <div className="wa-chat__panel" id={panelId} role="dialog" aria-label="Chat on WhatsApp" hidden={!open}>
+        <div className="wa-chat__head">
+          <span className="wa-chat__avatar" aria-hidden="true"><WhatsAppIcon /></span>
+          <div>
+            <p className="wa-chat__name">{BUSINESS.name}</p>
+            <p className="wa-chat__sub">Chat with us on WhatsApp</p>
+          </div>
+          <button type="button" className="wa-chat__close" aria-label="Close" onClick={() => { setOpen(false); button.current?.focus() }}>
+            <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+          </button>
+        </div>
+        <div className="wa-chat__body">
+          <p className="wa-chat__bubble">
+            Hello! Tell us what you are sourcing from India. A person reads every message and replies here.
+          </p>
+          <p className="wa-chat__prompt">Start with</p>
+          <ul className="wa-chat__options">
+            {starters(topic).map((s) => (
+              <li key={s.label}>
+                {s.to ? (
+                  /* A few quick choices on the enquiry page, then one press
+                     sends the whole brief on WhatsApp. */
+                  <Link className="wa-chat__option wa-chat__option--main" to={s.to} onClick={() => setOpen(false)}>
+                    <span>{s.label}<small>Answer a few quick choices, then send it on WhatsApp</small></span>
+                    {arrow}
+                  </Link>
+                ) : (
+                  <a className="wa-chat__option" href={link(s.text)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+                    {s.label}
+                    {arrow}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="wa-chat__foot">{BUSINESS.whatsappDisplay} · opens WhatsApp</p>
+      </div>
+
+      <button
+        ref={button}
+        type="button"
+        className="wa-fab"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={open ? 'Close WhatsApp chat' : 'Chat with us on WhatsApp'}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="wa-fab__icon" aria-hidden="true"><WhatsAppIcon /></span>
+        <span className="wa-fab__label">WhatsApp</span>
+      </button>
+    </div>
+  )
+}
+
 export function ContactDock() {
   const { pathname } = useLocation()
-  const wa = useWhatsAppLink()
   const onEnquiry = pathname.startsWith('/enquiry')
   const [shown, setShown] = React.useState(false)
 
@@ -65,12 +178,9 @@ export function ContactDock() {
           </Link>
         </div>
       )}
-      {wa && (
-        <a className="wa-fab" href={wa} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp (opens WhatsApp)">
-          <WhatsAppIcon />
-          <span className="wa-fab__label">WhatsApp</span>
-        </a>
-      )}
+      {/* The enquiry pages link WhatsApp beside the form; a floating button
+          there would sit on the form's own Continue. */}
+      {BUSINESS.whatsapp && !onEnquiry && <WhatsAppChat />}
     </>
   )
 }

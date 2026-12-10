@@ -7,8 +7,8 @@ const SECTIONS = [
     id: 'collected',
     t: 'What information is collected',
     d: [
-      'The enquiry form asks for six things: which description fits you (overseas buyer, buyer in India, or Indian supplier), what you are looking for or offering, the destination or business location, your name, your email address, and your phone number. The phone number is used only to contact you about the enquiry.',
-      'The enquiry also records its product category. Attachments are not accepted, so no documents are collected through the form.',
+      'The enquiry form is a set of steps, most of them answered by picking from a list. It records: the product categories you choose (up to three), which description fits you (overseas buyer, buyer in India, or Indian supplier), your answers to the follow-up questions for those categories (for example the products, quantity, timeline, documents or certificates you have in mind), the destination or the city you are based in, and anything you type after choosing “Other”.',
+      'You then give your name, your email address and your phone number, and you may add an optional note. The phone number is used only to contact you about the enquiry. Attachments are not accepted, so no documents are collected through the form.',
     ],
   },
   {
@@ -16,7 +16,15 @@ const SECTIONS = [
     t: 'How it is processed',
     d: [
       'Enquiry information is used to assess and respond to the business enquiry. That is its purpose. It is not used for advertising, and it is not sold.',
-      'Web3Forms processes form submissions on behalf of this site and may retain them under its own privacy policy. Correspondence is kept in the business inbox, and private exports may be retained for records.',
+      'When you send the enquiry, it goes to Web3Forms, which processes form submissions on behalf of this site and may retain them under its own privacy policy. Correspondence is kept in the business inbox, and private exports may be retained for records.',
+    ],
+  },
+  {
+    id: 'services',
+    t: 'Place search and WhatsApp',
+    d: [
+      'The location step suggests places as you type. To do that, the text you type in that box (at least two characters) is sent to Photon (photon.komoot.io), a place search service built on OpenStreetMap data, which returns matching city and country names. Nothing else from the form is sent to it. If the service does not answer, the text you typed is kept as it is.',
+      `Sending the enquiry also opens WhatsApp with the same enquiry written out, ready for you to send to the business number (${BUSINESS.whatsappDisplay}). Nothing is sent on WhatsApp until you press send there. The WhatsApp button on the site works the same way: it only opens a chat with a suggested first message. Messages you send on WhatsApp are handled by WhatsApp under its own privacy policy, and the business receives them on that number.`,
     ],
   },
   {

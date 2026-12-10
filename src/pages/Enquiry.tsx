@@ -7,11 +7,16 @@ import { MAX_CATEGORIES } from '../enquiry-options'
 
 export default function Enquiry() {
   const [params] = useSearchParams()
-  const { setDraft } = useEnquiryDraft()
+  const { setDraft, setViaWhatsApp } = useEnquiryDraft()
   /* A link from a category ("Get a quote" on a dye vat) opens with that
      category already ticked; a plain link opens with nothing chosen. */
   const linked = params.get('category')
   const wa = useWhatsAppLink()
+
+  /* Arrived from the WhatsApp button: the last step sends on WhatsApp. */
+  React.useEffect(() => {
+    if (params.get('via') === 'whatsapp') setViaWhatsApp(true)
+  }, [params, setViaWhatsApp])
 
   React.useEffect(() => {
     if (!CATEGORIES.some((item) => item.id === linked)) return
@@ -47,8 +52,19 @@ export default function Enquiry() {
                 </ol>
                 <div className="side-card__alt">
                   <p className="side-card__label">{wa ? 'Prefer email or WhatsApp?' : 'Prefer email?'}</p>
-                  <a href={`mailto:${BUSINESS.email}`} className="side-card__mail">{BUSINESS.email}</a>
-                  {wa && <p><a href={wa} className="wa-link" target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> Chat on WhatsApp</a></p>}
+                  <ul className="side-card__contact">
+                    <li>
+                      <a href={`mailto:${BUSINESS.email}`} className="side-card__mail">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></svg>
+                        <span>{BUSINESS.email}</span>
+                      </a>
+                    </li>
+                    {wa && (
+                      <li>
+                        <a href={wa} className="wa-link" target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span>Chat on WhatsApp</span></a>
+                      </li>
+                    )}
+                  </ul>
                 </div>
                 <Link to="/privacy" className="tlink">How we handle your details</Link>
               </div>

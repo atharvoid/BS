@@ -1,6 +1,7 @@
 import React from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { setVeilActive } from './veil-state'
+import { Logo } from './Logo'
 
 /* ==========================================================================
    Route veil
@@ -24,11 +25,11 @@ import { setVeilActive } from './veil-state'
    reduced motion. Same-page links (Products on the home page) glide instead.
    ========================================================================== */
 
+/* The home page has no name on the cloth: its mark is the logo (see showName). */
 const NAMES: Record<string, string> = {
-  '/': 'From India to the World',
   '/textiles': 'Textiles & fabrics',
   '/about': 'About',
-  '/enquiry': 'Get a free sourcing quote',
+  '/enquiry': 'Free sourcing quote',
   '/enquiry/acknowledgement': 'Thank you',
   '/privacy': 'Privacy',
 }
@@ -57,7 +58,12 @@ export function RouteVeil() {
      the cloth is in place over a changed page; 'leaving': going up. */
   const phase = React.useRef<'idle' | 'rising' | 'covered' | 'leaving'>('idle')
   const destination = React.useRef('')
-  const first = React.useRef(true)
+  /* The page the cloth last settled on. Compared rather than a "first run"
+     flag: React's development mode runs layout effects twice on mount, and a
+     flag read the second run as a page change, so a refresh played the cloth
+     instead of the logo's opening. */
+  const shownPath = React.useRef(pathname)
+  const mark = React.useRef<HTMLSpanElement>(null)
   /* The next page change belongs to the logo's opening, not the cloth. */
   const passing = React.useRef(false)
   /* Ink that covers the page while the logo's way home is built. */
@@ -70,9 +76,14 @@ export function RouteVeil() {
 
   const showName = (path: string, delay: number) => {
     const label = name.current
-    if (!label) return
-    label.textContent = NAMES[path] ?? 'Not found'
-    label.animate([{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }], {
+    const logo = mark.current
+    if (!label || !logo) return
+    const home = path === '/'
+    label.hidden = home
+    logo.hidden = !home
+    label.textContent = home ? '' : NAMES[path] ?? 'Not found'
+    const shown = home ? logo : label
+    shown.animate([{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }], {
       duration: 520, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards',
     })
   }
@@ -190,7 +201,8 @@ export function RouteVeil() {
 
   /* After the page has changed. */
   React.useLayoutEffect(() => {
-    if (first.current) { first.current = false; return }
+    if (shownPath.current === pathname) return
+    shownPath.current = pathname
     if (passing.current) {
       passing.current = false
       /* The opening has covered the new page in this same commit (its own
@@ -232,6 +244,7 @@ export function RouteVeil() {
     <>
       <div ref={veil} className="veil" aria-hidden="true" hidden>
         <span ref={name} className="veil__name" />
+        <span ref={mark} className="veil__mark" hidden><Logo className="veil__logo" /></span>
       </div>
       <div ref={inkCover} className="ink-cover" aria-hidden="true" hidden />
     </>

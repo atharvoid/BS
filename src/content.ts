@@ -17,7 +17,9 @@ export const BUSINESS = {
   location: 'India',
   /** WhatsApp number in international format, digits only (e.g. '919876543210').
    *  Empty hides every WhatsApp button until the client supplies it. */
-  whatsapp: '',
+  whatsapp: '919146847711',
+  /** The same number as people write it. */
+  whatsappDisplay: '+91 91468 47711',
 } as const
 
 /** The one primary call to action. Same words everywhere it appears. */
