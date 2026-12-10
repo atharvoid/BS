@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { BUSINESS, CATEGORIES, ENQUIRY_FIELDS, getCategory, whatsappTextLink, type CategoryId } from '../content'
 import { MAX_CATEGORIES, locationQuestion, questionsFor, type Question, type RoleId } from '../enquiry-options'
 import { PlaceSearch } from './PlaceSearch'
-import { CategoryIcon } from './CategoryIcon'
+import { CategoryTag } from './CategoryTag'
 import { WhatsAppIcon } from './WhatsAppIcon'
 
 const ENDPOINT = 'https://api.web3forms.com/submit'
@@ -600,15 +600,14 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
       return (
         <div data-field="subject">
           <div className="chips chips--category" role="group" aria-labelledby="step-title" aria-describedby={describe(hintId, errors.subject && 'step-error')}>
-            {CATEGORIES.map((item) => {
+            {CATEGORIES.map((item, index) => {
               const on = draft.subjects.includes(item.id)
               const full = !on && draft.subjects.length >= MAX_CATEGORIES
               return (
-                <label key={item.id} className={`chip chip--category ${on ? 'is-on' : ''} ${full ? 'is-full' : ''}`} data-dye={item.id}>
+                <label key={item.id} className={`chip chip--category chip--tag ${on ? 'is-on' : ''} ${full ? 'is-full' : ''}`} data-dye={item.id}>
                   <input type="checkbox" name="subject" value={item.id} checked={on} disabled={full} onChange={() => toggleSubject(item.id)} />
+                  <CategoryTag item={item} index={index} />
                   <Tick />
-                  <span className="chip__icon" aria-hidden="true"><CategoryIcon id={item.id} /></span>
-                  <span className="chip__text">{item.label}<small>{item.scope}</small></span>
                 </label>
               )
             })}

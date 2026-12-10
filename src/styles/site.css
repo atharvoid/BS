@@ -1308,7 +1308,6 @@ fieldset .field__label { float: none; }
   border-bottom: 1px solid rgba(242, 235, 221, 0.12);
 }
 
-.footer__mail { color: #cdc2ae; }
 
 .footer__label {
   font-family: var(--f-mono);
@@ -1334,9 +1333,11 @@ fieldset .field__label { float: none; }
 
 .footer__list a:hover { color: #e8b464; }
 
+/* Copyright and Privacy sit together on the left: the right corner belongs
+   to the floating WhatsApp button, which covered a right-aligned link. */
 .footer__base {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: clamp(1rem, 3vw, 3rem);
   padding-top: 1.4rem;
   border-top: 1px solid rgba(242, 235, 221, 0.12);
@@ -1482,3 +1483,20 @@ fieldset .field__label { float: none; }
 @media (prefers-reduced-motion: reduce) {
   .veil { display: none; }
 }
+
+/* Below the fold, skip the work until it is near.
+   On a throttled phone the first layout shapes every line of text on the
+   page, then shapes it all again when each webfont arrives. These sections
+   are well below the hero, so the browser can leave their layout, text
+   shaping and paint until they approach the viewport. `auto` in the
+   intrinsic size remembers the real height once they have rendered, so the
+   scrollbar settles after the first visit; the starting heights are the
+   phone measurements. The craft sequence is left out: it is pinned and
+   measured against scroll, and paint containment is not worth the risk there. */
+.vats-section { content-visibility: auto; contain-intrinsic-size: auto 1240px; }
+.process { content-visibility: auto; contain-intrinsic-size: auto 1080px; }
+.footer { content-visibility: auto; contain-intrinsic-size: auto 890px; }
+
+/* A plain page hero already ends with its own padding; the privacy notice
+   right under it does not need a second full section gap. */
+.page-hero--plain + .privacy { padding-top: clamp(0.5rem, 2vw, 1.5rem); }

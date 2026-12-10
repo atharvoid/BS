@@ -7,7 +7,8 @@
 :root {
   --wa: #1f8f4e;          /* WhatsApp green, printed deep enough for text on cotton */
 }
-:root[data-theme='dark'] { --wa: #4cc27c; }
+:root[data-theme='dark'],
+.on-dark { --wa: #4cc27c; } /* the light green is too dark on the indigo/ink footer */
 
 /* ---- Section-end CTA row (after the vats, in the footer) --------------- */
 .cta-row {
@@ -36,7 +37,6 @@
   font-weight: 400;
   color: var(--fg);
 }
-.footer__wa { color: var(--wa); }
 
 /* ---- Mobile sticky quote bar --------------------------------------------- */
 .quote-bar { display: none; }
@@ -256,9 +256,10 @@ body:has(.drawer--open) .quote-bar { visibility: hidden; }
   .wizard__wa { justify-content: center; }
 }
 
-/* Enquiry side card: email and WhatsApp as two matching rows, icon then text. */
-.side-card__contact { display: grid; gap: 0.55rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
-.side-card__contact a {
+/* Email and WhatsApp as two matching rows, icon then text (ContactLinks):
+   the enquiry side card and the footer. */
+.contact-links { display: grid; gap: 0.55rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.contact-links a {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -266,6 +267,6 @@ body:has(.drawer--open) .quote-bar { visibility: hidden; }
   margin: 0;
   font-weight: 500;
 }
-.side-card__contact svg { width: 1.15rem; height: 1.15rem; flex: none; }
-.side-card__contact span { overflow-wrap: anywhere; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
-.side-card__contact a:hover span { border-bottom-color: currentColor; }
+.contact-links svg { width: 1.15rem; height: 1.15rem; flex: none; }
+.contact-links span { overflow-wrap: anywhere; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
+.contact-links a:hover span { border-bottom-color: currentColor; }

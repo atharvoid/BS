@@ -32,7 +32,7 @@ export const CTA = {
 export const HERO = {
   titleLead: 'Sourcing from India,',
   titleAccent: 'without the guesswork.',
-  lede: 'We find the supplier, handle samples and QC, and coordinate shipping, for brands, retailers and importers overseas.',
+  lede: 'We find suppliers in India, arrange samples and quality checks, and coordinate shipping for buyers overseas.',
 } as const
 
 /** A wa.me link to the business number with `text` ready to send, or null
@@ -50,12 +50,12 @@ export function whatsappLink(topic?: string) {
 }
 
 export const CATEGORIES = [
-  { id: 'textiles', label: 'Textiles & fabrics', scope: 'Fabrics, yarns, made-ups', hint: 'Tell us the fabric, intended use and finish. Include a sample reference or approximate quantity if you have one.' },
-  { id: 'handicrafts', label: 'Handicrafts & home decor', scope: 'Pottery, woodwork, decor', hint: 'Describe the item, material, dimensions and finish. Mention any reference images you have.' },
-  { id: 'agriculture-food', label: 'Agriculture & food', scope: 'Grains, spices, produce', hint: 'Name the crop or food product. Include the grade, quantity and packing if known.' },
-  { id: 'industrial-materials', label: 'Industrial materials', scope: 'Metals and components', hint: 'Name the material or component. Include its grade, specification or reference if available.' },
-  { id: 'organic-sustainable', label: 'Organic & sustainable products', scope: 'Certified, traceable goods', hint: 'Name the product and any certification or traceability documents you need.' },
-  { id: 'general', label: 'Other sourcing requests', scope: 'Anything else you need', hint: 'Tell us what you need or supply, how it will be used and where it is going.' },
+  { id: 'textiles', hs: 'HS 50–63', label: 'Textiles & fabrics', scope: 'Fabrics, yarns, made-ups', hint: 'Tell us the fabric, intended use and finish. Include a sample reference or approximate quantity if you have one.' },
+  { id: 'handicrafts', hs: 'HS 44 · 46 · 69', label: 'Handicrafts & home decor', scope: 'Pottery, woodwork, decor', hint: 'Describe the item, material, dimensions and finish. Mention any reference images you have.' },
+  { id: 'agriculture-food', hs: 'HS 01–24', label: 'Agriculture & food', scope: 'Grains, spices, produce', hint: 'Name the crop or food product. Include the grade, quantity and packing if known.' },
+  { id: 'industrial-materials', hs: 'HS 72–83', label: 'Industrial materials', scope: 'Metals and components', hint: 'Name the material or component. Include its grade, specification or reference if available.' },
+  { id: 'organic-sustainable', hs: 'HS by product', label: 'Organic & sustainable products', scope: 'Certified, traceable goods', hint: 'Name the product and any certification or traceability documents you need.' },
+  { id: 'general', hs: 'HS any chapter', label: 'Other sourcing requests', scope: 'Anything else you need', hint: 'Tell us what you need or supply, how it will be used and where it is going.' },
 ] as const
 
 export type CategoryId = (typeof CATEGORIES)[number]['id']
@@ -91,13 +91,6 @@ export const FOCUS_AREAS = [
     kicker: 'West India',
     note: 'Cotton, block-printed and dyed fabrics, with a deep processing base.',
   },
-] as const
-
-export const FIRST_MESSAGE = [
-  'What you are looking for, or what you supply',
-  'How it will be used',
-  'A reference you already like, if you have one',
-  'The destination, or your business location',
 ] as const
 
 /** The six required answers. Kept in one place so the form and its copy cannot drift. */
@@ -210,51 +203,24 @@ export const LEADERSHIP = { name: 'Bhupendra Sain', role: 'CEO' } as const
 export const ABOUT_VISION = {
   title: 'Our vision',
   statement: 'To make buying from India feel certain.',
-  body: 'A buyer anywhere in the world should be able to source from Indian makers with the same confidence as buying from a supplier down the road: clear specifications, honest answers and terms agreed in writing before anything moves.',
+  body: 'Clear specifications, straight answers, and terms agreed in writing before anything moves.',
   signedBy: LEADERSHIP,
 } as const
-
-export const ABOUT_GOALS = {
-  title: 'What we are working towards',
-  items: [
-    {
-      title: 'Clarity before commitment',
-      body: 'Every enquiry ends in a written specification and written terms before an order is placed, so there are no surprises on either side.',
-    },
-    {
-      title: 'A wider door for Indian makers',
-      body: 'Connecting mills, workshops, artisans and growers across India with buyers they could not reach alone. We start with the textile regions of Tamil Nadu and Gujarat, and grow into all six categories.',
-    },
-    {
-      title: 'Trade that can be traced',
-      body: 'Where a buyer needs it, we work with suppliers who can document what they make and where it comes from, so organic and sustainable claims rest on paperwork, not words.',
-    },
-  ],
-} as const
-
-export const ABOUT_DESK_FACTS = [
-  { label: 'Business name', value: 'BS EXIMNEXUS' },
-  { label: 'CEO', value: LEADERSHIP.name },
-  { label: 'Operating base', value: 'India' },
-  { label: 'Categories', value: 'Textiles and fabrics, handicrafts and home decor, agriculture and food, industrial materials, organic and sustainable products, and other sourcing requests' },
-  { label: 'Direct email', value: 'bsexim.nexus@gmail.com' },
-  { label: 'Trade terms', value: 'Agreed in writing per enquiry' },
-] as const
 
 export const ABOUT_STANDARDS = [
   {
     num: '01',
     title: 'Specifications first',
-    body: 'Each enquiry starts with the specifics: what the product is, its grade or composition, the quantity, and where it is going.',
+    body: 'What the product is, its grade, the quantity and where it is going.',
   },
   {
     num: '02',
     title: 'Terms in writing',
-    body: 'Prices, minimum quantities, packing and delivery terms are confirmed in writing before anything ships.',
+    body: 'Price, quantity, packing and delivery are confirmed in writing before anything ships.',
   },
   {
     num: '03',
     title: 'A person replies',
-    body: 'Every enquiry is read and answered by a person, by email from the business inbox.',
+    body: 'Every enquiry is answered by a person, by email.',
   },
 ] as const

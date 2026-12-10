@@ -1,13 +1,8 @@
-import { Link } from 'react-router-dom'
-import { Arrow } from '../components/Nav'
 import {
   BUSINESS,
-  CTA,
   ABOUT_BUSINESS,
   ABOUT_VISION,
-  ABOUT_GOALS,
   ABOUT_STANDARDS,
-  ABOUT_DESK_FACTS,
 } from '../content'
 
 export default function About() {
@@ -19,35 +14,6 @@ export default function About() {
           <p className="eyebrow eyebrow--bare">{ABOUT_BUSINESS.eyebrow}</p>
           <h1 className="about-hero__title">{ABOUT_BUSINESS.title}</h1>
           <p className="about-hero__lede">{ABOUT_BUSINESS.lede}</p>
-        </div>
-      </section>
-
-      <section className="about-desk-section" id="desk-coordinates">
-        <div className="shell">
-          <div className="about-desk-grid">
-            <div className="about-glance__intro">
-              <h2 className="about-glance__title">At a glance</h2>
-              <p className="about-glance__lede">The essentials, in one place. Everything else is agreed per enquiry, in writing.</p>
-            </div>
-            <div className="about-desk-card reveal">
-              <table className="about-desk-table">
-                <tbody>
-                  {ABOUT_DESK_FACTS.map((fact) => (
-                    <tr key={fact.label} className="about-desk-row">
-                      <th scope="row" className="about-desk-key">{fact.label}</th>
-                      <td className="about-desk-val">
-                        {fact.label === 'Direct email' ? (
-                          <a href={`mailto:${fact.value}`}>{fact.value}</a>
-                        ) : (
-                          fact.value
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -66,20 +32,6 @@ export default function About() {
               </figcaption>
             </figure>
 
-            <div className="about-goals">
-              <h3 className="about-goals__title reveal">{ABOUT_GOALS.title}</h3>
-              <ol className="about-goals__list">
-                {ABOUT_GOALS.items.map((goal, i) => (
-                  <li key={goal.title} className="about-goal reveal">
-                    <span className="about-process-card__num" aria-hidden="true">{i + 1}</span>
-                    <div>
-                      <h4 className="about-goal__title">{goal.title}</h4>
-                      <p className="about-goal__body">{goal.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
           </div>
         </div>
       </section>
@@ -101,25 +53,6 @@ export default function About() {
         </div>
       </section>
 
-      <section className="about-cta on-indigo" id="enquiry">
-        <div className="shell">
-          <div className="about-cta__inner">
-            <h2 className="about-cta__title">Send your sourcing enquiry</h2>
-            <p className="about-cta__lede">
-              Tell us the product, any specifications and where it is going. We reply by email.
-            </p>
-            <div className="about-cta__actions">
-              <Link to="/enquiry" className="btn btn--cta">
-                {CTA.label}
-                <Arrow />
-              </Link>
-              <a href={`mailto:${BUSINESS.email}`} className="btn btn--ghost">
-                Email directly
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   )
 }

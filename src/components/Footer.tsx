@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom'
 import { BUSINESS, CTA } from '../content'
 import { Arrow } from './Nav'
-import { WhatsAppIcon, useWhatsAppLink } from './ContactDock'
+import { ContactLinks } from './ContactLinks'
 import { Logo } from './Logo'
 
 /* One row: the mark with what the business is, the links, and how to reach
    it. A thin base line carries the year and the privacy link. */
 export function Footer() {
-  const wa = useWhatsAppLink()
   return (
     <footer className="footer on-dark grain">
       <div className="shell">
@@ -28,14 +27,11 @@ export function Footer() {
               <li><Link to="/#products">Products</Link></li>
               <li><Link to="/textiles">Textiles</Link></li>
               <li><Link to="/about">About</Link></li>
-              <li><Link to="/enquiry">{CTA.label}</Link></li>
             </ul>
           </nav>
           <div className="footer__contact">
             <p className="footer__label">Contact</p>
-            <a className="footer__mail" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
-            {wa && <a className="wa-link footer__wa" href={wa} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> WhatsApp</a>}
-            <p className="footer__note">Every enquiry is read and answered by a person.</p>
+            <ContactLinks />
           </div>
         </div>
         <div className="footer__base">

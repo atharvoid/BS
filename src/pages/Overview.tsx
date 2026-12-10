@@ -1,12 +1,16 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { Stage } from '../three/Stage'
+import { useDeferred3D } from '../three/render-budget'
+import { webglAvailable } from '../three/webgl'
 import { useParallax } from '../components/useParallax'
 import { Arrow } from '../components/Nav'
 import { SwatchBook } from '../components/SwatchBook'
 import { CraftBand } from '../components/CraftBand'
 import { GlobePoster } from '../components/GlobePoster'
-import { CTA, FIRST_MESSAGE, HERO } from '../content'
+import { prefetchGlobe } from '../three/globe-prefetch'
+import { introPhase, onIntroChange } from '../components/intro-state'
+import { CTA, HERO } from '../content'
 
 /* The globe is the largest scene on the site. Loading it through the stage
    boundary keeps it off the path of the hero's own text: the headline, the lede
@@ -17,6 +21,23 @@ function Hero() {
   const [engaged, setEngaged] = React.useState(false)
   const ref = React.useRef<HTMLDivElement>(null)
   useParallax(ref, 0.06)
+  /* Download (not run) three.js and the geography once the logo has drawn
+     itself, while it flies to the header and the page is revealed. Not
+     earlier: on a slow connection the download would compete with the hero's
+     own fonts and poster. With no opening (a return visit, an in-site
+     navigation) it starts at once. The scene itself still starts in Stage.tsx;
+     this only means its bytes are already here, fetched in parallel rather
+     than code first, geography second. Skipped where the globe never loads:
+     reduced motion, Save Data, no WebGL. */
+  const deferred = useDeferred3D()
+  React.useEffect(() => {
+    if (deferred || !webglAvailable()) return
+    let stop = () => {}
+    const check = () => { if (introPhase() !== 'drawing') { stop(); prefetchGlobe() } }
+    // The opening sets its phase in its own effect; read it once that has run.
+    const t = window.setTimeout(() => { stop = onIntroChange(check); check() }, 0)
+    return () => { window.clearTimeout(t); stop() }
+  }, [deferred])
 
   return (
     <section className="hero" ref={ref} data-tone="light">
@@ -79,9 +100,8 @@ export default function Overview() {
       <Hero />
       <SwatchBook />
       <CraftBand />
-      {/* One section for how it works: three steps, then what a first
-          message needs, then the action. (Was two sections saying much the
-          same thing twice.) */}
+      {/* How it works: three steps. The footer's call to action follows
+          directly, so this section does not repeat it. */}
       <section className="process" id="process" aria-labelledby="process-title">
         <div className="shell">
           <h2 className="process__title" id="process-title">How an enquiry works</h2>
@@ -89,31 +109,19 @@ export default function Overview() {
             <li>
               <span className="process__n" aria-hidden="true">1</span>
               <h3>Share your requirement</h3>
-              <p>What you need or supply, any specifications you have, and where the goods are going.</p>
+              <p>What you need, any specifications, and where it is going.</p>
             </li>
             <li>
               <span className="process__n" aria-hidden="true">2</span>
               <h3>We review the details</h3>
-              <p>A person replies by email to discuss the product and anything missing.</p>
+              <p>A person replies by email and asks about anything missing.</p>
             </li>
             <li>
               <span className="process__n" aria-hidden="true">3</span>
               <h3>Samples, QC and shipping</h3>
-              <p>We arrange samples, check quality before dispatch and coordinate shipping, with terms agreed in writing.</p>
+              <p>We arrange samples, check quality before dispatch and coordinate shipping. Terms are agreed in writing.</p>
             </li>
           </ol>
-          <div className="process__first">
-            <div>
-              <h3 className="process__first-title">Your first message only needs</h3>
-              <ul className="process__list">
-                {FIRST_MESSAGE.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-            </div>
-            <div className="process__cta">
-              <p>A finished specification is not required to begin.</p>
-              <Link to="/enquiry" className="btn btn--cta">{CTA.label} <Arrow /></Link>
-            </div>
-          </div>
         </div>
       </section>
     </>

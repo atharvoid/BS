@@ -15,3 +15,12 @@ export function horizontalIntent(dx: number, dy: number): 'pending' | 'scroll' |
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return 'pending'
   return Math.abs(dx) > Math.abs(dy) * 1.2 ? 'rotate' : 'scroll'
 }
+
+/** Sphere segments for the carved globe. The full 256x160 mesh (41k vertices)
+ *  is carved vertex by vertex on the CPU before the first frame; on a phone
+ *  screen the globe is small enough that 176x110 (19k) reads the same, and a
+ *  low-end device (four cores or fewer, or 4 GB or less) gets it at any size. */
+export const PHONE_GLOBE_QUERY = '(max-width: 760px)'
+export function globeSegments(phone: boolean, cores = 8, memoryGb = 8): [number, number] {
+  return phone || cores <= 4 || memoryGb <= 4 ? [176, 110] : [256, 160]
+}

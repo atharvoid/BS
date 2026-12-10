@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { drawingDpr, motionOwner, horizontalIntent, mobileMotionDone, productYaw } from '../src/three/render-policy.ts'
+import { drawingDpr, motionOwner, horizontalIntent, mobileMotionDone, productYaw, globeSegments } from '../src/three/render-policy.ts'
 
 test('phone resolution respects the complete allocation, device and quality ceiling', () => {
   const dpr = drawingDpr(3, 390, 1100, 1_500_000, true)
@@ -37,4 +37,12 @@ test('product rotation keeps its direction and speed through a full turn', () =>
     assert.ok(Math.abs(productYaw(time + 1, .5) - productYaw(time, .5) - .5) < .00001)
   }
   assert.ok(productYaw(20, .5) - productYaw(0, .5) > Math.PI * 2)
+})
+
+test('the globe mesh is lighter on phones and low-end devices only', () => {
+  assert.deepEqual(globeSegments(false, 8, 8), [256, 160])
+  assert.deepEqual(globeSegments(false, undefined, undefined), [256, 160])
+  assert.deepEqual(globeSegments(true, 8, 8), [176, 110])
+  assert.deepEqual(globeSegments(false, 4, 8), [176, 110])
+  assert.deepEqual(globeSegments(false, 8, 4), [176, 110])
 })

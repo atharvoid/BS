@@ -54,7 +54,7 @@ The broader trade-homepage and textile-migration proposal is in
 | --- | --- | --- |
 | `/` | Overview | Hero globe, the six product areas at `/#products`, and how an enquiry works |
 | `/textiles` | Textiles & fabrics | The cloth illustration, the two sourcing regions, what to tell us about a fabric, and the enquiry form |
-| `/about` | About | Vision and goals, the desk at a glance, how we work |
+| `/about` | About | Vision, signed by the CEO, and how we work |
 | `/enquiry` | Sourcing enquiry | Five questions and a product category that can be preselected through a category link |
 | `/enquiry/acknowledgement` | Enquiry acknowledgement | Says plainly that the page alone does not confirm inbox delivery |
 | `/privacy` | Enquiry privacy | What is collected, how it is processed, how to request a correction |

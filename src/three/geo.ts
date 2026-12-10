@@ -1,4 +1,5 @@
 import { decodeMask } from './mask'
+import { geoBytes, GEO_URLS } from './globe-prefetch'
 import * as THREE from 'three'
 
 /* ==========================================================================
@@ -48,8 +49,8 @@ let cached: GeoFile | null = null
 /** Fetch the packed geography once, and keep it. */
 export async function loadGeo(): Promise<GeoFile> {
   if (cached) return cached
-  const res = await fetch(new URL('./geo/land.json', import.meta.url))
-  cached = (await res.json()) as GeoFile
+  const bytes = await geoBytes(GEO_URLS.json)
+  cached = JSON.parse(new TextDecoder().decode(bytes)) as GeoFile
   return cached
 }
 
@@ -57,8 +58,13 @@ let maskTexture: Promise<THREE.Texture> | null = null
 
 /** Resolve the complete texture before the globe's first visible frame. */
 export function getLandMask(): Promise<THREE.Texture> {
-  if (!maskTexture) maskTexture = new THREE.TextureLoader()
-    .loadAsync(new URL('./geo/land.png', import.meta.url).href)
+  /* The PNG's bytes may already be here (globe-prefetch.ts); the loader
+     decodes them from a blob URL, which the CSP allows for images. */
+  if (!maskTexture) maskTexture = geoBytes(GEO_URLS.png)
+    .then((bytes) => {
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
+      return new THREE.TextureLoader().loadAsync(url).finally(() => URL.revokeObjectURL(url))
+    })
     .then((tex) => {
       tex.colorSpace = THREE.NoColorSpace
       tex.wrapS = THREE.RepeatWrapping
@@ -148,9 +154,7 @@ export function sampleMask(mask: Uint8Array, width: number, height: number, lon:
 
 /** Lossless coverage bytes, without image decode or GPU-to-CPU readback. */
 export async function loadMaskPixels(): Promise<{ data: Uint8Array; width: number; height: number }> {
-  const res = await fetch(new URL('./geo/land.mask', import.meta.url))
-  if (!res.ok) throw new Error('Could not load land coverage')
-  return decodeMask(await res.arrayBuffer())
+  return decodeMask(await geoBytes(GEO_URLS.mask))
 }
 
 /** Merge rings into one LineSegments geometry, skipping antimeridian jumps. */

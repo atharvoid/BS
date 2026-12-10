@@ -149,10 +149,13 @@ function WhatsAppChat() {
 export function ContactDock() {
   const { pathname } = useLocation()
   const onEnquiry = pathname.startsWith('/enquiry')
+  /* No floating quote bar where it would only sit over reading: the enquiry
+     itself, and the privacy notice. */
+  const noBar = onEnquiry || pathname === '/privacy'
   const [shown, setShown] = React.useState(false)
 
   React.useEffect(() => {
-    if (onEnquiry) { setShown(false); return }
+    if (noBar) { setShown(false); return }
     const update = () => {
       /* Rise once the visitor is past the first screen, and step aside at the
          footer, which has its own CTA. */
@@ -167,11 +170,11 @@ export function ContactDock() {
       removeEventListener('scroll', update)
       removeEventListener('resize', update)
     }
-  }, [onEnquiry, pathname])
+  }, [noBar, pathname])
 
   return (
     <>
-      {!onEnquiry && (
+      {!noBar && (
         <div className="quote-bar" data-shown={shown} aria-hidden={!shown}>
           <Link to="/enquiry" className="btn btn--cta" tabIndex={shown ? undefined : -1}>
             {CTA.label} <Arrow />

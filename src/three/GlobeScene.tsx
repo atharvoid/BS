@@ -4,6 +4,7 @@ import { useSceneDrag } from './useSceneDrag'
 import { onIntroChange, isGlobeHeld, introPhase, claimGlobeEntrance, setGlobeEntrance } from '../components/intro-state'
 import { createGlobeGate } from './globe-gate'
 import { useSceneSession } from './SceneSession'
+import { globeSegments, PHONE_GLOBE_QUERY } from './render-policy'
 import React from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -206,47 +207,59 @@ function RouteLines({ uniforms }: { uniforms: { uTime: THREE.IUniform<number> } 
   const group = React.useRef<THREE.Group>(null)
   const camera = useThree((st) => st.camera)
 
-  const built = React.useMemo(() => {
-    const out: { geo: THREE.BufferGeometry; color: THREE.Color; offset: number }[] = []
+  /* All 28 ribbons in one geometry, so the whole network is one draw call.
+     What used to be per-route uniforms (colour, comet offset) is carried on
+     the vertices instead; the shader is otherwise unchanged. */
+  const geo = React.useMemo(() => {
+    const positions: number[] = []
+    const alongs: number[] = []
+    const normals: number[] = []
+    const colors: number[] = []
+    const offsets: number[] = []
+    const indices: number[] = []
     let n = 0
     for (const from of ORIGINS) {
       for (const route of ROUTES) {
         const pts = greatCircle([from.lon, from.lat], route.to, 1.006, 140)
         const width = 0.0055
-        const positions: number[] = []
-        const alongs: number[] = []
-        const tangents: THREE.Vector3[] = []
-        const normals: THREE.Vector3[] = []
+        const color = new THREE.Color(ROUTE_HEX[route.hue])
+        const offset = (n += 0.19) % 1
+        const base = positions.length / 3
+        const tan = new THREE.Vector3()
+        const nor = new THREE.Vector3()
+        const side = new THREE.Vector3()
 
         for (let i = 0; i < pts.length; i++) {
           const prev = pts[Math.max(0, i - 1)]
           const next = pts[Math.min(pts.length - 1, i + 1)]
-          const tan = new THREE.Vector3().subVectors(next, prev).normalize()
-          const nor = pts[i].clone().normalize()
-          const side = new THREE.Vector3().crossVectors(tan, nor).normalize().multiplyScalar(width)
-          tangents.push(tan)
-          normals.push(nor)
+          tan.subVectors(next, prev).normalize()
+          nor.copy(pts[i]).normalize()
+          side.crossVectors(tan, nor).normalize().multiplyScalar(width)
           positions.push(pts[i].x - side.x, pts[i].y - side.y, pts[i].z - side.z)
           positions.push(pts[i].x + side.x, pts[i].y + side.y, pts[i].z + side.z)
-          alongs.push(i / (pts.length - 1), i / (pts.length - 1))
+          const along = i / (pts.length - 1)
+          for (let k = 0; k < 2; k++) {
+            alongs.push(along)
+            normals.push(nor.x, nor.y, nor.z)
+            colors.push(color.r, color.g, color.b)
+            offsets.push(offset)
+          }
         }
-
-        const indices: number[] = []
         for (let i = 0; i + 1 < pts.length; i++) {
-          const a = i * 2
+          const a = base + i * 2
           indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
         }
-
-        const geo = new THREE.BufferGeometry()
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-        geo.setAttribute('aAlong', new THREE.Float32BufferAttribute(alongs, 1))
-        geo.setAttribute('aNormal', new THREE.Float32BufferAttribute(normals.flatMap((v) => [v.x, v.y, v.z, v.x, v.y, v.z]), 3))
-        geo.setIndex(indices)
-        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.3)
-        out.push({ geo, color: new THREE.Color(ROUTE_HEX[route.hue]), offset: (n += 0.19) % 1 })
       }
     }
-    return out
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    geo.setAttribute('aAlong', new THREE.Float32BufferAttribute(alongs, 1))
+    geo.setAttribute('aNormal', new THREE.Float32BufferAttribute(normals, 3))
+    geo.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3))
+    geo.setAttribute('aOffset', new THREE.Float32BufferAttribute(offsets, 1))
+    geo.setIndex(indices)
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.3)
+    return geo
   }, [])
 
   const material = React.useMemo(
@@ -263,11 +276,17 @@ function RouteLines({ uniforms }: { uniforms: { uTime: THREE.IUniform<number> } 
         vertexShader: /* glsl */ `
           attribute float aAlong;
           attribute vec3 aNormal;
+          attribute vec3 aColor;
+          attribute float aOffset;
           varying float vAlong;
           varying float vFacing;
+          varying vec3 vColor;
+          varying float vOffset;
           uniform vec3 uCam;
           void main() {
             vAlong = aAlong;
+            vColor = aColor;
+            vOffset = aOffset;
             /* Camera direction expressed in the globe's own frame, supplied
                from the CPU so no matrix inverse is needed in the shader. */
             vFacing = dot(normalize(aNormal), normalize(uCam));
@@ -277,17 +296,17 @@ function RouteLines({ uniforms }: { uniforms: { uTime: THREE.IUniform<number> } 
         fragmentShader: /* glsl */ `
           precision highp float;
           uniform float uTime;
-          uniform vec3 uColor;
-          uniform float uOffset;
           varying float vAlong;
           varying float vFacing;
+          varying vec3 vColor;
+          varying float vOffset;
           void main() {
             /* The path itself is a hint; the comet is the message. */
             float base = 0.1;
 
             float head = 0.0;
             for (int i = 0; i < 2; i++) {
-              float p = fract(uTime * 0.055 + uOffset + float(i) * 0.5);
+              float p = fract(uTime * 0.055 + vOffset + float(i) * 0.5);
               float d = vAlong - p;
               if (d < 0.0) d += 1.0;
               /* sharp head, long fading tail */
@@ -297,7 +316,7 @@ function RouteLines({ uniforms }: { uniforms: { uTime: THREE.IUniform<number> } 
             float a = base + head;
             /* Nothing on the far hemisphere. */
             a *= smoothstep(0.015, 0.30, vFacing);
-            vec3 c = uColor * (0.55 + head * 1.5);
+            vec3 c = vColor * (0.55 + head * 1.5);
             gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
           }
         `,
@@ -307,38 +326,21 @@ function RouteLines({ uniforms }: { uniforms: { uTime: THREE.IUniform<number> } 
 
   React.useEffect(() => () => {
     material.dispose()
-    built.forEach((b) => b.geo.dispose())
-  }, [built, material])
-
-  /* One material per colour, cloned so uColor can differ. */
-  const perRoute = React.useMemo(
-    () => built.map((b) => {
-      const m = material.clone()
-      m.uniforms = THREE.UniformsUtils.clone(material.uniforms)
-      m.uniforms.uTime = uniforms.uTime
-      m.uniforms.uColor = { value: b.color }
-      m.uniforms.uOffset = { value: b.offset }
-      return m
-    }),
-    [built, material, uniforms.uTime],
-  )
-
-  React.useEffect(() => () => perRoute.forEach((m) => m.dispose()), [perRoute])
+    geo.dispose()
+  }, [geo, material])
 
   useFrame(() => {
     const host = group.current
     if (!host) return
     host.updateWorldMatrix(true, false)
-    const cam = camera.position.clone()
+    const cam = material.uniforms.uCam.value as THREE.Vector3
+    cam.copy(camera.position)
     host.worldToLocal(cam)
-    for (const m of perRoute) m.uniforms.uCam.value.copy(cam)
   })
 
   return (
     <group ref={group}>
-      {built.map((b, i) => (
-        <mesh key={i} geometry={b.geo} material={perRoute[i]} frustumCulled={false} renderOrder={4} />
-      ))}
+      <mesh geometry={geo} material={material} frustumCulled={false} renderOrder={4} />
     </group>
   )
 }
@@ -418,7 +420,9 @@ function Earth({ uniforms }: { uniforms: { uTime: THREE.IUniform<number>; uSun: 
      about 41k vertices, which is nothing, and fine enough that the bevel reads
      at hero size. The same mask drives the shading, so the two agree. */
   const geometry = React.useMemo(() => {
-    const geometry = new THREE.SphereGeometry(1, 256, 160)
+    const nav = navigator as Navigator & { deviceMemory?: number }
+    const [wide, high] = globeSegments(matchMedia(PHONE_GLOBE_QUERY).matches, nav.hardwareConcurrency, nav.deviceMemory)
+    const geometry = new THREE.SphereGeometry(1, wide, high)
     const pos = geometry.attributes.position as THREE.BufferAttribute
     const uv = geometry.attributes.uv as THREE.BufferAttribute
     const v = new THREE.Vector3()

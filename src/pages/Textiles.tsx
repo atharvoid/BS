@@ -40,7 +40,7 @@ export default function Textiles() {
         </div>
         <div className="shell page-hero__inner">
           <h1 className="page-hero__title">Textiles and fabrics from India</h1>
-          <p className="page-hero__lede">Cotton, silk and blended fabrics, starting with two of India’s textile regions. Tell us what you are making and we will take it from there.</p>
+          <p className="page-hero__lede">Cotton, silk and blended fabrics, starting with Tamil Nadu and Gujarat. Tell us what you are making.</p>
           <div className="page-hero__actions">
             <Link to="/textiles#textile-enquiry" className="btn btn--cta">{CTA.label} <Arrow /></Link>
           </div>

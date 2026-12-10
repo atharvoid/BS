@@ -657,8 +657,8 @@
 }
 .side-card__alt { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 .side-card__label { font-size: var(--fs-small); color: var(--fg-mute); }
-.side-card__mail { display: inline-block; margin-top: 0.2rem; color: var(--action-text); font-weight: 500; overflow-wrap: anywhere; border-bottom: 1px solid currentColor; }
-.side-card__mail:hover { color: var(--fg); }
+.side-card .contact-links__mail { color: var(--action-text); }
+.side-card .contact-links__mail:hover { color: var(--fg); }
 .side-card .tlink { display: inline-block; margin-top: 1.1rem; font-size: var(--fs-small); }
 
 /* ---- How an enquiry works (one section, replaces purpose + first-message) */
@@ -750,8 +750,9 @@
 .footer__list { gap: 0.5rem; font-size: 0.95rem; color: var(--fg); }
 .footer__list a:hover,
 .footer__privacy:hover,
-.footer__mail:hover { color: var(--gold); }
-.footer__mail { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; border-bottom: 1px solid rgba(238, 240, 246, 0.35); }
+.footer .contact-links__mail:hover { color: var(--gold); }
+.footer .contact-links { margin-top: 0; }
+.footer .contact-links__mail { color: var(--fg); }
 .footer__note { margin-top: 0.8rem; color: var(--fg-soft); font-size: var(--fs-small); max-width: 30ch; }
 .footer__base { border-top: 0; padding-top: 1.2rem; align-items: center; }
 .footer__base .small,
@@ -1035,7 +1036,8 @@ html { scroll-padding-top: 4.6rem; }
 }
 .about-vision__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  /* One column since the goals list was cut; the quote keeps its measure. */
+  grid-template-columns: minmax(0, 52rem);
   gap: 3rem clamp(2.5rem, 7vw, 7rem);
   align-items: start;
 }

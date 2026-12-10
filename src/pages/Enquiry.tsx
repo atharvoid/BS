@@ -1,8 +1,9 @@
+import { ContactLinks } from '../components/ContactLinks'
 import React from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BriefSummary, EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
-import { WhatsAppIcon, useWhatsAppLink } from '../components/ContactDock'
-import { BUSINESS, CATEGORIES, CTA, type CategoryId } from '../content'
+import { useWhatsAppLink } from '../components/ContactDock'
+import { CATEGORIES, CTA, type CategoryId } from '../content'
 import { MAX_CATEGORIES } from '../enquiry-options'
 
 export default function Enquiry() {
@@ -52,19 +53,7 @@ export default function Enquiry() {
                 </ol>
                 <div className="side-card__alt">
                   <p className="side-card__label">{wa ? 'Prefer email or WhatsApp?' : 'Prefer email?'}</p>
-                  <ul className="side-card__contact">
-                    <li>
-                      <a href={`mailto:${BUSINESS.email}`} className="side-card__mail">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></svg>
-                        <span>{BUSINESS.email}</span>
-                      </a>
-                    </li>
-                    {wa && (
-                      <li>
-                        <a href={wa} className="wa-link" target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span>Chat on WhatsApp</span></a>
-                      </li>
-                    )}
-                  </ul>
+                  <ContactLinks />
                 </div>
                 <Link to="/privacy" className="tlink">How we handle your details</Link>
               </div>
