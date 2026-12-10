@@ -149,7 +149,6 @@ export function SwatchBook() {
                       {CTA.label}
                       <Arrow />
                     </Link>
-                    {item.to && <Link to={item.to} className="vat__more">More on textiles</Link>}
                     <button
                       type="button"
                       className="vat__zoom"

@@ -53,7 +53,7 @@ The broader trade-homepage and textile-migration proposal is in
 | Route | Page | Purpose |
 | --- | --- | --- |
 | `/` | Overview | Hero globe, the six product areas at `/#products`, and how an enquiry works |
-| `/textiles` | Textiles & fabrics | The cloth illustration, the two sourcing regions, what to tell us about a fabric, and the enquiry form |
+| `/textiles` | Redirect | Sends old links to the enquiry with Textiles picked |
 | `/about` | About | Vision, signed by the CEO, and how we work |
 | `/enquiry` | Sourcing enquiry | Five questions and a product category that can be preselected through a category link |
 | `/enquiry/acknowledgement` | Enquiry acknowledgement | Says plainly that the page alone does not confirm inbox delivery |
@@ -92,9 +92,7 @@ Earth and is the only thing that needs the raw data:
 node scripts/build-geo.mjs
 ```
 
-**The textiles hero** is a single draped indigo cloth, woven and lit in code.
-
-**Hero motion.** The globe and textile illustration settle after a short motion
+**Hero motion.** The globe settles after a short motion
 window. Both still respond to dragging. Reduced motion and Save Data show stills
 (`public/posters/`, made with `src/dev/PosterCapture.tsx` and
 `scripts/build-posters.mjs`).

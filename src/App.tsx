@@ -1,7 +1,7 @@
 import { TextTransitions } from './components/TextTransitions'
 import { RouteVeil } from './components/RouteVeil'
 import React from 'react'
-import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { Nav } from './components/Nav'
 import { Footer } from './components/Footer'
 import { ContactDock } from './components/ContactDock'
@@ -25,7 +25,6 @@ import { EnquiryProvider } from './components/EnquiryForm'
  * carry three: what the entry chunk contains is the markup and the words, which
  * is exactly what should be there. */
 import Overview from './pages/Overview'
-import Textiles from './pages/Textiles'
 import About from './pages/About'
 import Enquiry from './pages/Enquiry'
 import Acknowledgement from './pages/Acknowledgement'
@@ -111,7 +110,6 @@ function PageMetadata() {
   React.useEffect(() => {
     const pages: Record<string, [string, string]> = {
       '/': ['BS EXIMNEXUS | Import and export sourcing in India', 'Sourcing and trade coordination in India for overseas buyers, buyers in India and Indian suppliers: textiles, handicrafts, food, industrial materials and more.'],
-      '/textiles': ['Textiles and fabrics | BS EXIMNEXUS', 'Source cotton, silk and blended fabrics from India, starting with Tamil Nadu and Gujarat.'],
       '/about': ['About | BS EXIMNEXUS', 'An India-based sourcing and trade coordination desk. How we work with buyers and suppliers.'],
       '/enquiry': ['Get a Free Sourcing Quote | BS EXIMNEXUS', 'Describe what you need or supply and get a free sourcing quote.'],
       '/privacy': ['Privacy | BS EXIMNEXUS', 'How details sent through the enquiry form are used.'],
@@ -122,7 +120,7 @@ function PageMetadata() {
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
-    const publicPage = ['/', '/textiles', '/about', '/enquiry', '/privacy'].includes(pathname)
+    const publicPage = ['/', '/about', '/enquiry', '/privacy'].includes(pathname)
     const preview = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname)
     document.querySelector('meta[name="robots"]')?.setAttribute('content', publicPage && !preview ? 'index,follow' : 'noindex,follow')
     // Never publish an invented domain. An optional verified deployment URL
@@ -162,7 +160,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Overview />} />
-          <Route path="/textiles" element={<Textiles />} />
+          <Route path="/textiles" element={<Navigate to="/enquiry?category=textiles" replace />} />
           <Route path="/about" element={<About />} />
           <Route path="/enquiry" element={<Enquiry />} />
           <Route path="/enquiry/acknowledgement" element={<Acknowledgement />} />

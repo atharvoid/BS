@@ -27,7 +27,6 @@ import { Logo } from './Logo'
 
 /* The home page has no name on the cloth: its mark is the logo (see showName). */
 const NAMES: Record<string, string> = {
-  '/textiles': 'Textiles & fabrics',
   '/about': 'About',
   '/enquiry': 'Free sourcing quote',
   '/enquiry/acknowledgement': 'Thank you',

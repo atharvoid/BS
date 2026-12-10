@@ -16,7 +16,6 @@ export { WhatsAppIcon }
 /** The category a page is about, in words that fit "sourcing help with …". */
 function usePageTopic() {
   const { pathname, search } = useLocation()
-  if (pathname === '/textiles') return 'textiles and fabrics'
   if (pathname === '/enquiry') {
     const id = new URLSearchParams(search).get('category')
     if (id) return getCategory(id).label.replace('&', 'and').toLowerCase()

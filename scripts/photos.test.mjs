@@ -16,7 +16,7 @@ const md = (src) => src.replace(/\.webp$/, '-md.webp')
 
 test('every photo in content.ts exists, with its -small copy', () => {
   const photos = [...new Set(content.match(/\/photos\/[a-z0-9-]+\.webp/g))]
-  assert.ok(photos.length >= 12, `expected the site's photos, found ${photos.length}`)
+  assert.ok(photos.length >= 10, `expected the site's photos, found ${photos.length}`)
   for (const src of photos) {
     if (src.endsWith('-small.webp')) continue
     assert.ok(existsSync(file(src)), `${src} is missing`)

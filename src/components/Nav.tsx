@@ -8,7 +8,6 @@ import { useCompactLayout } from './useCompactLayout'
 
 const LINKS = [
   { to: '/#products', label: 'Products' },
-  { to: '/textiles', label: 'Textiles' },
   { to: '/about', label: 'About' },
 ]
 

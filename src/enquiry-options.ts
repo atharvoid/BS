@@ -45,50 +45,16 @@ type CategoryOptions = {
   products: readonly string[]
   /** One question that matters most for this kind of product (buyers only). */
   detail?: { label: string; short: string; options: readonly Choice[] }
-  documents: readonly Choice[]
 }
-
-const OVERSEAS: readonly RoleId[] = ['overseas-buyer']
-const EXPORT: readonly RoleId[] = ['overseas-buyer', 'indian-supplier']
-const BUYERS: readonly RoleId[] = ['overseas-buyer', 'buyer-in-india']
-
-const ORIGIN: Choice = { name: 'Certificate of origin', roles: OVERSEAS }
-const INSPECTION: Choice = { name: 'Third-party inspection', roles: BUYERS }
-const LAB = 'Lab test report'
-
-const COTTON_BASED = ['Cotton fabric', 'Denim', 'Handloom fabric', 'Yarn', 'Home textiles', 'Garments & made-ups']
 
 const CATEGORY_OPTIONS: Record<CategoryId, CategoryOptions> = {
   textiles: {
     products: ['Cotton fabric', 'Silk fabric', 'Linen', 'Denim', 'Blended & synthetic fabric', 'Handloom fabric', 'Yarn', 'Home textiles', 'Garments & made-ups'],
     detail: { label: 'What is it for?', short: 'Use', options: ['Apparel', 'Home furnishing', 'Upholstery', 'Hospitality', 'Technical / industrial'] },
-    documents: [
-      'OEKO-TEX',
-      { name: 'GOTS (organic)', products: [...COTTON_BASED, 'Silk fabric', 'Linen'] },
-      { name: 'Better Cotton (BCI)', products: COTTON_BASED },
-      { name: 'Silk Mark', products: ['Silk fabric'] },
-      { name: 'Handloom Mark', products: ['Handloom fabric'] },
-      { name: 'GRS (recycled content)', products: ['Blended & synthetic fabric', 'Yarn'] },
-      { name: 'Social compliance audit (BSCI / SEDEX)', products: ['Garments & made-ups', 'Home textiles'] },
-      LAB,
-      INSPECTION,
-      ORIGIN,
-    ],
   },
   handicrafts: {
     products: ['Pottery & ceramics', 'Woodwork', 'Brass & metal ware', 'Rugs & carpets', 'Embroidery & textile craft', 'Home decor', 'Tableware', 'Gifts & stationery'],
     detail: { label: 'Where will it be sold?', short: 'Sold through', options: ['Retail store', 'Online store', 'Hotel / hospitality', 'Corporate gifting', 'Wholesale'] },
-    documents: [
-      'GI tag',
-      'Fair trade',
-      { name: 'Food-contact safety test (lead, cadmium)', products: ['Pottery & ceramics', 'Tableware', 'Brass & metal ware'] },
-      { name: 'GoodWeave (child-labour-free)', products: ['Rugs & carpets'] },
-      { name: 'FSC', products: ['Woodwork'] },
-      { name: 'Fumigation certificate (wood)', products: ['Woodwork'], roles: OVERSEAS },
-      LAB,
-      INSPECTION,
-      ORIGIN,
-    ],
   },
   'agriculture-food': {
     products: ['Rice', 'Wheat & grains', 'Pulses', 'Spices', 'Tea', 'Coffee', 'Fresh fruit & vegetables', 'Dry fruit & nuts', 'Processed & packaged food'],
@@ -103,33 +69,10 @@ const CATEGORY_OPTIONS: Record<CategoryId, CategoryOptions> = {
         'Advise me',
       ],
     },
-    documents: [
-      'FSSAI',
-      { name: 'APEDA registration', products: ['Rice', 'Wheat & grains', 'Pulses', 'Fresh fruit & vegetables', 'Dry fruit & nuts', 'Processed & packaged food'], roles: EXPORT },
-      { name: 'Spices Board registration', products: ['Spices'], roles: EXPORT },
-      { name: 'Tea Board registration', products: ['Tea'], roles: EXPORT },
-      { name: 'Coffee Board registration', products: ['Coffee'], roles: EXPORT },
-      'Organic certificate',
-      'Halal',
-      { name: 'Phytosanitary certificate', products: ['Rice', 'Wheat & grains', 'Pulses', 'Spices', 'Tea', 'Coffee', 'Fresh fruit & vegetables', 'Dry fruit & nuts'], roles: OVERSEAS },
-      'Lab test (pesticides, contaminants)',
-      INSPECTION,
-      ORIGIN,
-    ],
   },
   'industrial-materials': {
     products: ['Steel & iron', 'Copper & brass', 'Aluminium', 'Machined components', 'Castings & forgings', 'Fasteners', 'Plastics & polymers', 'Chemicals'],
     detail: { label: 'Do you have a specification?', short: 'Specification', options: ['Drawing or spec sheet ready', 'Standard grade is fine', 'Need help specifying'] },
-    documents: [
-      'ISO 9001',
-      { name: 'BIS certification', products: ['Steel & iron'] },
-      { name: 'Mill test certificate', products: ['Steel & iron', 'Copper & brass', 'Aluminium', 'Machined components', 'Castings & forgings', 'Fasteners'] },
-      { name: 'Safety data sheet (SDS)', products: ['Plastics & polymers', 'Chemicals'] },
-      { name: 'RoHS / REACH', roles: EXPORT },
-      LAB,
-      INSPECTION,
-      ORIGIN,
-    ],
   },
   'organic-sustainable': {
     products: ['Organic cotton & textiles', 'Organic food & spices', 'Jute & natural fibres', 'Recycled materials', 'Eco-friendly packaging', 'Natural personal care'],
@@ -148,39 +91,9 @@ const CATEGORY_OPTIONS: Record<CategoryId, CategoryOptions> = {
         'Not sure, advise me',
       ],
     },
-    documents: [
-      { name: 'India Organic (NPOP)', products: ['Organic cotton & textiles', 'Organic food & spices'] },
-      { name: 'USDA Organic', products: ['Organic cotton & textiles', 'Organic food & spices'] },
-      { name: 'EU Organic', products: ['Organic food & spices'] },
-      { name: 'GOTS (organic)', products: ['Organic cotton & textiles'] },
-      { name: 'Farm-level traceability (transaction certificate)', products: ['Organic cotton & textiles', 'Organic food & spices'] },
-      { name: 'COSMOS / Ecocert', products: ['Natural personal care'] },
-      { name: 'Ingredient list and safety data sheet', products: ['Natural personal care'] },
-      { name: 'GRS / RCS (recycled content)', products: ['Recycled materials'] },
-      { name: 'FSC', products: ['Eco-friendly packaging'] },
-      { name: 'Compostable (EN 13432 / ASTM D6400)', products: ['Eco-friendly packaging'] },
-      { name: 'Food-contact test', products: ['Eco-friendly packaging'] },
-      { name: 'Fair trade', products: ['Organic cotton & textiles', 'Organic food & spices', 'Jute & natural fibres'] },
-      LAB,
-      INSPECTION,
-      ORIGIN,
-    ],
   },
   general: {
     products: ['Packaging materials', 'Leather goods', 'Furniture', 'Garments & accessories', 'Building materials', 'Consumer goods'],
-    documents: [
-      { name: 'FSC', products: ['Packaging materials', 'Furniture'] },
-      { name: 'Food-contact test', products: ['Packaging materials'] },
-      { name: 'Leather Working Group (LWG)', products: ['Leather goods'] },
-      { name: 'OEKO-TEX', products: ['Garments & accessories'] },
-      { name: 'Social compliance audit (BSCI / SEDEX)', products: ['Garments & accessories', 'Leather goods'] },
-      { name: 'Fumigation certificate (wood)', products: ['Furniture'], roles: OVERSEAS },
-      { name: 'BIS certification', products: ['Building materials', 'Consumer goods'] },
-      { name: 'CE marking', products: ['Building materials'], roles: EXPORT },
-      LAB,
-      INSPECTION,
-      ORIGIN,
-    ],
   },
 }
 
@@ -193,9 +106,6 @@ function fitting(list: readonly Choice[], role: RoleId, picked: readonly string[
     return [c.name]
   })
 }
-
-const NONE_NEEDED = 'None needed'
-const NONE_YET = 'None yet'
 
 /** The most categories one enquiry can cover. */
 export const MAX_CATEGORIES = 3
@@ -222,7 +132,6 @@ export function questionsFor(categories: readonly CategoryId[], role: RoleId | '
     groups: several ? chosen.map((c) => ({ label: c.label, options: c.products })) : undefined,
     short: supplier ? 'Supplies' : 'Looking for',
   }
-  const documents = unique(chosen.flatMap((c) => fitting(c.documents, role, picked)))
 
   if (supplier) {
     return [
@@ -238,16 +147,6 @@ export function questionsFor(categories: readonly CategoryId[], role: RoleId | '
         label: 'Have you exported before?',
         options: ['Already exporting', 'Domestic sales only', 'New to trade'],
         short: 'Export experience',
-      },
-      {
-        id: 'documents',
-        label: 'Which certificates do you hold?',
-        hint: 'Pick all that apply.',
-        multi: true,
-        other: true,
-        options: [...documents, 'IEC (Import Export Code)', NONE_YET],
-        exclusive: NONE_YET,
-        short: 'Certificates',
       },
       {
         id: 'samples',
@@ -319,16 +218,6 @@ export function questionsFor(categories: readonly CategoryId[], role: RoleId | '
           options: ['I collect from the supplier', 'Delivered to my city', 'Not sure, advise me'],
           short: 'Delivery',
         },
-    {
-      id: 'documents',
-      label: 'Any certificates or documents needed?',
-      hint: 'Pick all that apply.',
-      multi: true,
-      other: true,
-      options: [...documents, NONE_NEEDED],
-      exclusive: NONE_NEEDED,
-      short: 'Documents',
-    },
     {
       id: 'timeline',
       label: 'When do you need it?',

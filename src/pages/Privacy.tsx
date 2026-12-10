@@ -7,7 +7,7 @@ const SECTIONS = [
     id: 'collected',
     t: 'What information is collected',
     d: [
-      'The enquiry form is a set of steps, most of them answered by picking from a list. It records: the product categories you choose (up to three), which description fits you (overseas buyer, buyer in India, or Indian supplier), your answers to the follow-up questions for those categories (for example the products, quantity, timeline, documents or certificates you have in mind), the destination or the city you are based in, and anything you type after choosing “Other”.',
+      'The enquiry form is a set of steps, most of them answered by picking from a list. It records: the product categories you choose (up to three), which description fits you (overseas buyer, buyer in India, or Indian supplier), your answers to the follow-up questions for those categories (for example the products, quantity and timeline you have in mind), the destination or the city you are based in, and anything you type after choosing “Other”.',
       'You then give your name, your email address and your phone number, and you may add an optional note. The phone number is used only to contact you about the enquiry. Attachments are not accepted, so no documents are collected through the form.',
     ],
   },

@@ -25,7 +25,6 @@ export function Footer() {
             <p className="footer__label">Site</p>
             <ul className="footer__list">
               <li><Link to="/#products">Products</Link></li>
-              <li><Link to="/textiles">Textiles</Link></li>
               <li><Link to="/about">About</Link></li>
             </ul>
           </nav>

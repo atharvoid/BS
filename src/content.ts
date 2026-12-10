@@ -54,7 +54,7 @@ export const CATEGORIES = [
   { id: 'handicrafts', hs: 'HS 44 · 46 · 69', label: 'Handicrafts & home decor', scope: 'Pottery, woodwork, decor', hint: 'Describe the item, material, dimensions and finish. Mention any reference images you have.' },
   { id: 'agriculture-food', hs: 'HS 01–24', label: 'Agriculture & food', scope: 'Grains, spices, produce', hint: 'Name the crop or food product. Include the grade, quantity and packing if known.' },
   { id: 'industrial-materials', hs: 'HS 72–83', label: 'Industrial materials', scope: 'Metals and components', hint: 'Name the material or component. Include its grade, specification or reference if available.' },
-  { id: 'organic-sustainable', hs: 'HS by product', label: 'Organic & sustainable products', scope: 'Certified, traceable goods', hint: 'Name the product and any certification or traceability documents you need.' },
+  { id: 'organic-sustainable', hs: 'HS by product', label: 'Organic & sustainable products', scope: 'Organic, natural, recycled', hint: 'Name the product and what makes it organic or sustainable for you.' },
   { id: 'general', hs: 'HS any chapter', label: 'Other sourcing requests', scope: 'Anything else you need', hint: 'Tell us what you need or supply, how it will be used and where it is going.' },
 ] as const
 
@@ -64,34 +64,6 @@ export function getCategory(id: string | null | undefined) {
   // No category given (or an unknown one): the first in the list.
   return CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[0]
 }
-
-/**
- * The four answers that make a textile enquiry answerable. Used on /textiles as
- * a written brief, and nowhere else: no illustration is attached to a field,
- * because an object beside a contract term implies a relationship that does not
- * exist.
- */
-export const FABRIC_TOPICS = [
-  { n: '1', title: 'Fabric and use', body: 'What are you making, and how should the fabric feel?' },
-  { n: '2', title: 'Samples', body: 'Is there a sample or reference to match?' },
-  { n: '3', title: 'Quantity and packing', body: 'Roughly how much, and how should it be packed?' },
-  { n: '4', title: 'Acceptance and terms', body: 'What must be agreed before you order?' },
-] as const
-
-export const FOCUS_AREAS = [
-  {
-    id: 'tamil-nadu',
-    name: 'Tamil Nadu',
-    kicker: 'South India',
-    note: 'Handloom and mill-made cotton, silk and blended fabrics.',
-  },
-  {
-    id: 'gujarat',
-    name: 'Gujarat',
-    kicker: 'West India',
-    note: 'Cotton, block-printed and dyed fabrics, with a deep processing base.',
-  },
-] as const
 
 /** The six required answers. Kept in one place so the form and its copy cannot drift. */
 export const ENQUIRY_FIELDS = {
@@ -122,9 +94,6 @@ export const ENQUIRY_FIELDS = {
   },
 } as const
 
-/** Categories with a page of their own. */
-const CATEGORY_PAGES: Partial<Record<CategoryId, string>> = { textiles: '/textiles' }
-
 /**
  * One picture per category, shown on a sample card inside the open swatch
  * strip and in the larger view. To use a real photograph, put the file in
@@ -147,11 +116,6 @@ export const CATEGORY_IMAGES: Record<CategoryId, { src: string; alt: string; kin
   general: { src: '/photos/general.webp', alt: 'A wall of stacked shipping containers in red, yellow and green', kind: 'photo' },
 }
 
-export const REGION_IMAGES = {
-  'tamil-nadu': { src: '/photos/region-tamil-nadu.webp', width: 1600, alt: 'Folded indigo handloom cotton with a fine check' },
-  gujarat: { src: '/photos/region-gujarat.webp', width: 1264, alt: 'Folded block-printed cotton in bronze and rust' },
-} as const
-
 /** The 800px version of a photo saved beside it, for srcset. */
 export const smallPhoto = (src: string) => src.replace(/\.webp$/, '-small.webp')
 
@@ -165,7 +129,6 @@ export const IMAGE_CAPTION = 'Representative image, not a photograph of supplier
 
 export const CATEGORY_JOURNEY = CATEGORIES.map(category => ({
   ...category,
-  to: CATEGORY_PAGES[category.id],
   image: CATEGORY_IMAGES[category.id],
 }))
 
