@@ -787,7 +787,7 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
               </button>
             </div>
           ) : showContinue ? (
-            <button type="button" className="btn wizard__next" onClick={next}>
+            <button key="continue" type="button" className="btn wizard__next" onClick={next}>
               {returnToReview ? 'Save' : 'Continue'}
               <svg className="btn__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" /></svg>
             </button>

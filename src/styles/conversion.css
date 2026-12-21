@@ -63,9 +63,10 @@
 /* ---- WhatsApp ------------------------------------------------------------- */
 /* The button, and the card it opens above itself. */
 .wa-chat {
+  --dock-bottom: max(1rem, env(safe-area-inset-bottom));
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  bottom: var(--dock-bottom);
   z-index: calc(var(--z-nav) - 1);
   display: flex;
   flex-direction: column;
@@ -102,7 +103,7 @@
   .wa-fab { width: 52px; height: 52px; padding: 0; justify-content: center; }
   .wa-fab__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* Sits above the quote bar while it is up. */
-  body:has(.quote-bar[data-shown='true']) .wa-chat { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  body:has(.quote-bar[data-shown='true']) .wa-chat { --dock-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
 body:has(.drawer--open) .wa-chat,
 body:has(.drawer--open) .quote-bar { visibility: hidden; }
@@ -110,8 +111,10 @@ body:has(.drawer--open) .quote-bar { visibility: hidden; }
 /* The card: a short greeting and three ready-made first messages. */
 .wa-chat__panel {
   width: min(21.5rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - var(--dock-bottom) - 9.5rem - env(safe-area-inset-top));
   margin-bottom: 0.75rem;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--rule);
   border-radius: 18px;
   background: var(--cotton-lit);

@@ -1,6 +1,5 @@
 import React from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
-import { useQuality, measuredDpr } from './performance'
 import { SceneFrames } from './FrameReporting'
 import { useRenderBudget } from './render-budget'
 import { useSceneSession } from './SceneSession'
@@ -63,7 +62,6 @@ export default function StageCanvas({
   onContextLost?: () => void
   onReady?: () => void
 }) {
-  const quality = useQuality()
   const [ready, setReady] = React.useState(false)
   const reveal = React.useCallback(() => { setReady(true); onReady?.() }, [onReady])
 
@@ -80,8 +78,7 @@ export default function StageCanvas({
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const desired = measuredDpr(quality, box.w, box.h)
-  const { dpr, permit } = useRenderBudget(host, desired, box.w, box.h, visible && !still)
+  const { dpr, permit } = useRenderBudget(host, box.w, box.h, visible && !still)
 
 
   return (

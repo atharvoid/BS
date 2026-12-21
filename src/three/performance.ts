@@ -37,7 +37,7 @@ import React from 'react'
    What it decides
    ---------------
    `high`   full resolution, continuous animation
-   `medium` device pixel ratio capped at 1, continuous animation
+   `medium` device pixel ratio capped at 1.5, continuous animation
    `still`  one static frame; a scene redraws only for input (a drag) and stops
             advancing on its own
 
@@ -74,7 +74,7 @@ function initialQuality(): Quality {
   if (nav.connection?.saveData) return 'medium'
   const cores = nav.hardwareConcurrency ?? 4
   const memory = nav.deviceMemory ?? 4
-  if (cores <= 2 || memory <= 2) return 'medium'
+  if (cores <= 4 || memory <= 2) return 'medium'
   return 'high'
 }
 
@@ -424,7 +424,7 @@ export function resolutionFor(
 
   /* `high` starts at the screen's own ratio; `medium` starts below it. Both
      descend the same steps, so a drop is always one rung, never a cliff. */
-  const ceiling = q === 'high' ? Math.max(1, deviceDpr) : Math.min(2, Math.max(1, deviceDpr))
+  const ceiling = q === 'high' ? Math.max(1, deviceDpr) : Math.min(1.5, Math.max(1, deviceDpr))
   let dpr = DPR_STEPS.find((step) => step <= ceiling + 1e-3) ?? 1
 
   /* The budget can only lower the number: it is there to bound the fill cost,
@@ -468,13 +468,21 @@ export function raiseClarity(): boolean {
 }
 
 /** The resolution a scene should ask its renderer for, right now. */
-export function measuredDpr(q: Quality, cssWidth: number, cssHeight: number): number {
-  const base = resolutionFor(q, cssWidth, cssHeight, deviceDpr())
-  /* The clarity ladder is applied after the budget: a slow device steps down
-     from where it was, rather than jumping to a floor. */
-  const step = DPR_STEPS[Math.min(clarityIndex, DPR_STEPS.length - 1)]
-  const limited = Math.min(base.dpr, step)
-  return Math.max(1, limited)
+export function measuredDpr(q: Quality, cssWidth: number, cssHeight: number, compact = false): number {
+  const ratio = compact ? Math.min(2, deviceDpr()) : deviceDpr()
+  const base = resolutionFor(q, cssWidth, cssHeight, ratio)
+  const start = DPR_STEPS.findIndex(step => step <= base.dpr)
+  return DPR_STEPS[Math.min(start + clarityIndex, DPR_STEPS.length - 1)]
+}
+
+// A resolution change can happen without a tier change. Subscribe to the
+// effective value so an unchanged quality string cannot mask that update.
+export function useMeasuredDpr(width: number, height: number, compact: boolean) {
+  return React.useSyncExternalStore(
+    subscribe,
+    () => measuredDpr(current(), width, height, compact),
+    () => 1,
+  )
 }
 
 /** The screen's own ratio, defensively: some embedded browsers report 0. */

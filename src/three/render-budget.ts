@@ -1,5 +1,6 @@
 import React from 'react'
 import { useCompactLayout } from '../components/useCompactLayout'
+import { useMeasuredDpr } from './performance'
 import { drawingDpr, motionOwner, mobileMotionDone, PHONE_MOTION_MS } from './render-policy'
 
 const owners = new Map<string, { id: string; score: number }>()
@@ -40,8 +41,9 @@ export function useMotionWindow(key: string, ready: boolean, enabled: boolean) {
 }
 
 /** Prefer the most visible stage; the other surface can still draw on input. */
-export function useRenderBudget(host: React.RefObject<HTMLElement | null>, desired: number, width: number, height: number, eligible: boolean) {
+export function useRenderBudget(host: React.RefObject<HTMLElement | null>, width: number, height: number, eligible: boolean) {
   const compact = useCompactLayout()
+  const desired = useMeasuredDpr(width, height, compact)
   const id = React.useId()
   const owner = React.useSyncExternalStore(subscribe, () => motionOwner([...owners.values()]), () => null)
   const permit = !compact || owner === id

@@ -10,6 +10,7 @@ export function useParallax(ref: React.RefObject<HTMLElement | null>, strength =
     const update = () => {
       raf = 0
       const rect = el.getBoundingClientRect()
+      if (rect.bottom < 0 || rect.top > window.innerHeight) return
       const mid = rect.top + rect.height / 2 - window.innerHeight / 2
       el.style.setProperty('--parallax', `${(-mid * strength).toFixed(2)}px`)
     }

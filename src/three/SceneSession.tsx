@@ -15,6 +15,7 @@ import React from 'react'
 export type SceneSession = {
   id: string
   still: boolean
+  ready?: boolean
   invalidate: React.MutableRefObject<() => void>
 }
 

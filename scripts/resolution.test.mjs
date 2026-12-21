@@ -26,7 +26,18 @@ stub('window', {
 stub('requestAnimationFrame', () => 0)
 stub('cancelAnimationFrame', () => {})
 
-const { resolutionFor, measuredDpr } = await import('../src/three/performance.ts')
+const { resolutionFor, measuredDpr, lowerClarity, raiseClarity } = await import('../src/three/performance.ts')
+
+test('the first sustained slowdown lowers the actual 2x phone buffer by one step', () => {
+  assert.equal(measuredDpr('high', 390, 390), 2)
+  lowerClarity()
+  try {
+    assert.equal(measuredDpr('high', 390, 390), 1.75)
+    assert.equal(measuredDpr('high', 1440, 900), 1.25)
+  } finally {
+    raiseClarity()
+  }
+})
 
 test('never draws above the screen’s own ratio', () => {
   for (const dpr of [1, 1.5, 2, 2.625, 3, 4]) {

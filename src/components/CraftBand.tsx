@@ -4,111 +4,71 @@ import { CRAFT, getCategory, photoSrcSet, smallPhoto } from '../content'
 import { Arrow } from './Nav'
 import '../styles/craft.css'
 
-/* ==========================================================================
-   Craft, up close
-
-   A scroll-driven sequence. The section pins to the screen while the page
-   scrolls past it, and each photograph in turn fades in and settles, with its
-   words rising beside it, then fades away as the next arrives. The
-   ground takes on a trace of each piece's colour.
-
-   The scroll position is turned into two numbers per plate, written as CSS
-   variables: --r (how far it has arrived) and --x (how far it has left). CSS does the drawing; nothing is animated on a timer. Without
-   script, or with reduced motion, the plates are a plain list in the page.
-   ========================================================================== */
-
 const N = CRAFT.items.length
-/** How much of each plate's viewport of scroll is spent bringing it in. */
-const ENTER = 0.62
-const half = (n: number) => Math.round(n / 2)
+const HOLD = 0.16
+const SPREAD = 0.47
+const FOLLOW_MS = 110
+const MOTION = '(prefers-reduced-motion: no-preference) and (min-height: 560px)'
 
-/* The weave. Each photograph is cut into vertical warp strips, each a full
-   copy of the frame clipped to its own column, so at rest they meet exactly
-   and read as one picture. Alternate strips travel from above and below, and
-   the ones nearest the centre move first (--o is 0 at the centre, 1 at the
-   edges). The browser fetches the image once for all of them. */
-const SLAT_COUNT = 7
-const SLATS = Array.from({ length: SLAT_COUNT }, (_, k) => {
-  const left = (k / SLAT_COUNT) * 100
-  const right = ((SLAT_COUNT - 1 - k) / SLAT_COUNT) * 100
-  const mid = (SLAT_COUNT - 1) / 2
-  return {
-    k,
-    style: {
-      // A hair of overlap so no seam of background shows between strips.
-      clipPath: `inset(0 calc(${right.toFixed(4)}% - 0.5px) 0 calc(${left.toFixed(4)}% - 0.5px))`,
-      '--dir': k % 2 ? -1 : 1,
-      '--o': (Math.abs(k - mid) / mid).toFixed(3),
-    } as React.CSSProperties,
-  }
-})
-const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
-/** How quickly the sequence catches up with the scroll (time constant, ms). */
-const FOLLOW_MS = 150
-/* A plate is on screen from about s = i + 0.63 to i + 1.69 and fully at rest
-   from i + 1 to i + 1.38; its drift is centred on that stretch. */
-const HOLD_MID = 1.16
-const HOLD_HALF = 0.55
+function smooth(start: number, end: number, value: number) {
+  const t = Math.max(0, Math.min(1, (value - start) / (end - start)))
+  return t * t * (3 - 2 * t)
+}
 
 export function CraftBand() {
   const track = React.useRef<HTMLDivElement>(null)
-  const [sequenced, setSequenced] = React.useState(false)
+  const stage = React.useRef<HTMLDivElement>(null)
+  const snap = React.useRef(false)
+  const [sequenced, setSequenced] = React.useState(() => matchMedia(MOTION).matches)
   const [active, setActive] = React.useState(0)
 
   React.useEffect(() => {
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setSequenced(!motion.matches)
+    const motion = matchMedia(MOTION)
+    const sync = () => setSequenced(motion.matches)
     sync()
     motion.addEventListener('change', sync)
     return () => motion.removeEventListener('change', sync)
   }, [])
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const el = track.current
-    if (!sequenced || !el) return
+    const viewport = stage.current
+    if (!sequenced || !el || !viewport) return
     const plates = Array.from(el.querySelectorAll<HTMLElement>('.craft__plate'))
-    const last = new Array<string>(N).fill('')
+    const stacked = matchMedia('(max-width: 900px)')
+    const last = new Array<number>(N)
     let raf = 0
     let current = -1
-    /* The sequence follows the scroll through a soft spring rather than
-       jumping with it. A mouse wheel moves the page in notches of about a
-       tenth of a screen, so a picture tied straight to the scroll position
-       moved in visible steps; eased towards it, the same notches become one
-       continuous glide. A big jump (a keyboard shortcut, a link) is taken at
-       once rather than played through. */
     let shown: number | null = null
     let then = 0
 
-    const draw = (s: number) => {
-      // Each hand-over is sequential: the leaving plate clears in the first
-      // part of the window, the arriving one comes in during the last part,
-      // so two photographs never sit on top of each other half-faded. The
-      // strips ease themselves (craft.css), so these stay linear.
-      const span = (i: number) => clamp((s - i - (1 - ENTER)) / ENTER)
+    // One screen per photograph. At the half-screen mark both prints meet
+    // at the gutter. The same curves run in reverse on the opposite page.
+    const draw = (position: number) => {
+      const page = Math.max(0, Math.min(N - 1, position))
+      const intro = 1 - smooth(-0.7, 0, position)
       plates.forEach((plate, i) => {
-        const r = i === 0 ? span(0) : clamp((span(i) - 0.4) / 0.6)
-        const x = i === N - 1 ? 0 : clamp(span(i + 1) / 0.5)
-        // Where the plate is within its time on screen, -1 to 1: the
-        // photograph drifts through it slowly, so a held plate is never
-        // frozen while the page is moving.
-        const d = Math.max(-1, Math.min(1, (s - i - HOLD_MID) / HOLD_HALF))
-        const off = r === 0 || x === 1
-        const key = off ? 'off' : `${r.toFixed(4)}|${x.toFixed(4)}|${d.toFixed(3)}`
-        if (key !== last[i]) {
-          last[i] = key
-          // A plate not yet arrived or fully gone is hidden outright, and only
-          // a plate on screen asks for its own compositing layers: on a phone,
-          // twenty-eight full-frame strip layers at once cost about 100 MB.
-          plate.toggleAttribute('data-off', off)
-          plate.toggleAttribute('data-moving', !off)
-          if (off) return
-          plate.style.setProperty('--r', r.toFixed(4))
-          plate.style.setProperty('--x', x.toFixed(4))
-          plate.style.setProperty('--d', d.toFixed(3))
-        }
+        const distance = Math.min(1 - HOLD, Math.abs(page - i))
+        const progress = intro > 0 && i === 0 ? -intro : distance
+        if (progress === last[i]) return
+        last[i] = progress
+        plate.toggleAttribute('data-off', distance === 1 - HOLD)
+        if (distance === 1 - HOLD) return
+        const spread = smooth(HOLD, SPREAD, distance)
+        const closed = smooth(1 - SPREAD, 1 - HOLD, distance)
+        // The smaller layout has a single frame with a moving seam.
+        const sweep = smooth(0.2, 0.8, distance)
+        const copy = Math.max(intro, stacked.matches
+          ? smooth(0.23, 0.38, distance)
+          : smooth(0.12, 0.26, distance))
+        plate.toggleAttribute('data-readable', copy < 1)
+        plate.style.setProperty('--copy', copy.toFixed(4))
+        plate.style.setProperty('--spread', spread.toFixed(4))
+        plate.style.setProperty('--closed', closed.toFixed(4))
+        plate.style.setProperty('--sweep', sweep.toFixed(4))
+        plate.style.setProperty('--intro', intro.toFixed(4))
       })
-      // The words change over at the midpoint of each hand-over.
-      const best = Math.min(N - 1, Math.max(0, Math.floor(s - (1 - ENTER) - ENTER / 2)))
+      const best = Math.round(page)
       if (best !== current) {
         current = best
         setActive(best)
@@ -117,14 +77,13 @@ export function CraftBand() {
 
     const frame = (now: number) => {
       raf = 0
-      const vh = window.innerHeight
-      // Viewports scrolled since the top of the track reached the bottom of
-      // the screen. The stage pins at s = 1 and plate i owns s in [i, i + 1).
-      const target = (vh - el.getBoundingClientRect().top) / vh
+      const target = Math.max(-0.7, Math.min(N - 1, -el.getBoundingClientRect().top / viewport.offsetHeight))
       const dt = Math.min(64, Math.max(1, now - then))
       then = now
-      if (shown === null || Math.abs(target - shown) > 1.2) shown = target
-      else {
+      if (snap.current || shown === null || Math.abs(target - shown) > 1.2) {
+        shown = target
+        snap.current = false
+      } else {
         shown += (target - shown) * (1 - Math.exp(-dt / FOLLOW_MS))
         if (Math.abs(target - shown) < 0.0005) shown = target
       }
@@ -136,12 +95,16 @@ export function CraftBand() {
       then = performance.now()
       raf = requestAnimationFrame(frame)
     }
+    const onResize = () => {
+      last.fill(NaN)
+      onScroll()
+    }
     frame(performance.now())
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', onResize)
       if (raf) cancelAnimationFrame(raf)
     }
   }, [sequenced])
@@ -149,9 +112,11 @@ export function CraftBand() {
   /* A keyboard user tabbing to a plate's link scrolls that plate into view. */
   const bringIntoView = (i: number) => {
     const el = track.current
-    if (!sequenced || !el || i === active) return
+    if (!sequenced || !el || !stage.current) return
+    snap.current = true
+    const height = stage.current.offsetHeight
     const top = el.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: top + (i + 0.02) * window.innerHeight, behavior: 'instant' })
+    window.scrollTo({ top: top + i * height, behavior: 'instant' })
   }
 
   const tone = CRAFT.items[active].tone
@@ -166,7 +131,7 @@ export function CraftBand() {
       style={{ '--n': N, '--tone': tone } as React.CSSProperties}
     >
       <div className="craft__track" ref={track}>
-        <div className="craft__stage">
+        <div className="craft__stage" ref={stage}>
           <div className="shell craft__bar">
             <h2 className="craft__title" id="craft-title">{CRAFT.title}</h2>
             <p className="craft__count" aria-hidden="true">
@@ -182,43 +147,48 @@ export function CraftBand() {
 
           <ol className="craft__plates shell">
             {CRAFT.items.map((item, i) => {
-              const small = smallPhoto(item.src)
+              const number = String(i + 1).padStart(2, '0')
               const category = getCategory(item.category)
               return (
                 <li
                   key={item.id}
-                  className={`craft__plate craft__plate--${item.id}${i % 2 ? ' craft__plate--flip' : ''}${i === active ? ' is-active' : i < active ? ' is-past' : ''}`}
+                  className={`craft__plate craft__plate--${item.id}${i % 2 ? ' craft__plate--flip' : ''}${i === active ? ' is-active' : ''}`}
                   style={{ '--ratio': item.width / item.height } as React.CSSProperties}
                 >
                   <figure className="craft__frame">
-                    {SLATS.map((slat) => (
-                      <span key={slat.k} className="craft__slat" style={slat.style} aria-hidden={slat.k > 0 || undefined}>
-                        <img
-                          className="craft__img"
-                          src={small}
-                          srcSet={photoSrcSet(item.src, item.width, half(item.width))}
-                          sizes="(max-width: 900px) 92vw, 55vw"
-                          alt={slat.k === 0 ? item.alt : ''}
-                          width={item.width}
-                          height={item.height}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </span>
-                    ))}
+                    <div className="craft__print">
+                      <img
+                        className="craft__img"
+                        src={smallPhoto(item.src)}
+                        srcSet={photoSrcSet(item.src, item.width, Math.round(item.width / 2))}
+                        sizes="(max-width: 900px) 92vw, 55vw"
+                        alt={item.alt}
+                        width={item.width}
+                        height={item.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <figcaption className="craft__caption" aria-hidden="true">
+                      <span>{number}</span>{item.title}
+                    </figcaption>
                   </figure>
                   <div className="craft__words">
-                    <span className="craft__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                    <p className="craft__cat"><span>{category.label}</span></p>
-                    <h3 className="craft__name"><span>{item.title}</span></h3>
-                    <p className="craft__line"><span>{item.line}</span></p>
+                    <span className="craft__num" aria-hidden="true">{number}</span>
+                    <p className="craft__cat">{category.label}</p>
+                    <h3 className="craft__name">{item.title}</h3>
+                    <p className="craft__line">{item.line}</p>
                     <p className="craft__cta">
-                      <span>
-                        <Link to={`/enquiry?category=${item.category}`} className="craft__link" onFocus={() => bringIntoView(i)}>
-                          Enquire about {item.category === 'textiles' ? 'textiles' : 'homeware'}
-                          <Arrow />
-                        </Link>
-                      </span>
+                      <Link
+                        to={`/enquiry?category=${item.category}`}
+                        className="craft__link"
+                        onFocus={event => {
+                          if (event.currentTarget.matches(':focus-visible')) bringIntoView(i)
+                        }}
+                      >
+                        Enquire about {item.category === 'textiles' ? 'textiles' : 'homeware'}
+                        <Arrow />
+                      </Link>
                     </p>
                   </div>
                 </li>

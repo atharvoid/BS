@@ -163,7 +163,6 @@ export function Stage({
   posterWhileLoading = true,
 }: StageProps & { load?: LiveLoader }) {
   const host = React.useRef<HTMLDivElement>(null)
-  const [near, setNear] = React.useState(false)
   const [visible, setVisible] = React.useState(false)
   const [capable] = React.useState(webglAvailable)
   const deferred = useDeferred3D()
@@ -203,18 +202,9 @@ export function Stage({
   const still = openingHold || (!continuous && (adaptiveStill || settled))
   const id = React.useId()
   const invalidate = React.useRef<() => void>(() => {})
-  const session = React.useMemo(() => ({ id, still, invalidate }), [id, still])
+  const session = React.useMemo(() => ({ id, still, ready: drawn, invalidate }), [id, still, drawn])
   const dormant = React.useRef<number | undefined>(undefined)
-  /* The observer callback below is built once and must not be rebuilt on every
-     mount change, so it cannot read `mounted` from its closure — that copy is
-     frozen at the value it had on the render that created the observer, and a
-     stage that has since mounted would take the "was never mounted" branch and
-     never schedule its release. The ref is the live value. */
   React.useEffect(() => { if (!mounted || !ok) setDrawn(false) }, [mounted, ok])
-  const mountedRef = React.useRef(false)
-  React.useEffect(() => {
-    mountedRef.current = mounted
-  }, [mounted])
 
   /* A lost context is the one failure the fallback cannot catch: the canvas
      stays in the DOM, keeps its size, and simply stops drawing, so the stage
@@ -249,10 +239,10 @@ export function Stage({
   React.useEffect(() => {
     /* Measure only while this stage is actually drawing. A sampler that keeps
        running over the footer would be reading the frame rate of nothing. */
-    if (!near || !visible || !pageVisible || still) return
+    if (!drawn || !visible || !pageVisible || still || veiled) return
     watchPerformance()
     return () => releasePerformance()
-  }, [near, visible, pageVisible, still])
+  }, [drawn, visible, pageVisible, still, veiled])
 
   React.useEffect(() => {
     const update = () => setPageVisible(!document.hidden)
@@ -260,87 +250,39 @@ export function Stage({
     return () => document.removeEventListener('visibilitychange', update)
   }, [])
 
-  /* Is the stage actually on screen right now?
-
-     This is read directly from layout rather than trusted to the observer
-     alone: an observer only reports *crossings*, so a stage that is scrolled
-     into view, or that is already on screen when it mounts, can sit with a
-     stale "not visible" and never draw. The observer is still what wakes a
-     dormant stage up, and still the cheap path for the common case. */
-  const measureVisibility = React.useCallback(() => {
-    const el = host.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const onScreen = r.bottom > -80 && r.top < window.innerHeight + 80 && r.bottom > 0
-    setVisible(onScreen)
-    if (r.top < window.innerHeight && r.bottom > 0) setNear(true)
-  }, [])
-
+  // Warm up near the viewport, but only animate while on screen. Keep a
+  // stable globe's context and rotation across scrolls, including on phones.
   React.useEffect(() => {
     const el = host.current
-    if (!el) return
-
-    measureVisibility()
-
-    /* A layout change can move a stage on or off screen without any scrolling
-       (an image settling, a font swapping in, the intro clearing), so the
-       rect is re-read on resize and whenever the page height changes. */
-    const observer = new ResizeObserver(measureVisibility)
-    observer.observe(el)
-    observer.observe(document.body)
-    window.addEventListener('resize', measureVisibility)
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setNear(true)
-          window.clearTimeout(dormant.current)
-          setMounted(true)
-        } else if (mountedRef.current && (!stableVisual || compact)) {
-          window.clearTimeout(dormant.current)
-          dormant.current = window.setTimeout(() => setMounted(false), DORMANT_AFTER_MS)
-        }
-        measureVisibility()
-      },
-      { rootMargin: '320px 0px', threshold: 0 },
-    )
-    io.observe(el)
+    if (!el || !ok) return
+    const visibility = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    const proximity = new IntersectionObserver(([entry]) => {
+      window.clearTimeout(dormant.current)
+      if (entry.isIntersecting && !dead.current) setMounted(true)
+      else if (!stableVisual) {
+        dormant.current = window.setTimeout(() => setMounted(false), DORMANT_AFTER_MS)
+      }
+    }, { rootMargin: '320px 0px' })
+    visibility.observe(el)
+    proximity.observe(el)
     return () => {
-      io.disconnect()
-      observer.disconnect()
-      window.removeEventListener('resize', measureVisibility)
+      visibility.disconnect()
+      proximity.disconnect()
       window.clearTimeout(dormant.current)
     }
-    // `mounted` is read through `mountedRef` so that this observer is built once.
-  }, [measureVisibility, stableVisual, compact])
+  }, [ok, stableVisual])
 
-  /* Scrolling off screen must stop the drawing; scrolling back must resume it.
-     Passive, because this only ever reads geometry. */
-  React.useEffect(() => {
-    let queued = false
-    const onScroll = () => {
-      if (queued) return
-      queued = true
-      requestAnimationFrame(() => {
-        queued = false
-        measureVisibility()
-      })
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [measureVisibility, stableVisual, compact])
-
-  const sceneOn = ok && near && mounted && !veiled && !introHold
+  const sceneOn = ok && mounted && (!veiled || started) && !introHold
   React.useEffect(() => { if (sceneOn) setStarted(true) }, [sceneOn])
 
   return (
     <SceneContext.Provider value={session}>
       <div ref={host} className={className} style={style} data-webgl={ok}>
-        {!posterGone && (posterWhileLoading || !ok || failed || dead.current) && <div className="scene-poster" data-leaving={drawn}>{fallback}</div>}
+        {(!posterGone || !drawn || !ok) && (posterWhileLoading || !ok || failed || dead.current) && <div className="scene-poster" data-leaving={ok && drawn}>{fallback}</div>}
         {ok ? (
           sceneOn ? (
             <Boundary onError={onError}>
-              <LiveContext.Provider value={{ visible: visible && pageVisible, still, z, fov, onContextLost, onReady }}>
+              <LiveContext.Provider value={{ visible: visible && pageVisible && !veiled, still, z, fov, onContextLost, onReady }}>
                 <React.Suspense fallback={null} key={remount}>
                   {load ? <LazyScene load={load} /> : children}
                 </React.Suspense>

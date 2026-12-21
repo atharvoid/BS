@@ -46,7 +46,7 @@ export function SceneFrames({ prepared = true, animated, redrawOn, onReady }: {
   redrawOn?: string
   onReady?: () => void
 }) {
-  const { gl, scene, camera, invalidate } = useThree()
+  const { gl, scene, camera, invalidate, viewport, size } = useThree()
   const quality = useQuality()
   const last = React.useRef(0)
   const frames = React.useRef(0)
@@ -58,7 +58,7 @@ export function SceneFrames({ prepared = true, animated, redrawOn, onReady }: {
   React.useLayoutEffect(() => {
     last.current = 0
     if (prepared) invalidate()
-  }, [animated, prepared, quality, invalidate])
+  }, [animated, prepared, quality, invalidate, viewport.dpr, size.width, size.height])
   React.useEffect(() => () => cancelAnimationFrame(pending.current), [])
   React.useLayoutEffect(() => {
     if (!redrawOn) return

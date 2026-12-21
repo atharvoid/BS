@@ -1,7 +1,7 @@
 import { globeYaw, globeUserYaw } from './globe-pose'
 import { globeFrame, CAPTURE_RADIUS } from './globe-frame'
 import { useSceneDrag } from './useSceneDrag'
-import { onIntroChange, isGlobeHeld, introPhase, claimGlobeEntrance, setGlobeEntrance } from '../components/intro-state'
+import { onIntroChange, isGlobeHeld, introPhase, globeEntrance, claimGlobeEntrance, setGlobeEntrance } from '../components/intro-state'
 import { createGlobeGate } from './globe-gate'
 import { useSceneSession } from './SceneSession'
 import { globeSegments, PHONE_GLOBE_QUERY } from './render-policy'
@@ -332,7 +332,6 @@ function RouteLines({ uniforms }: { uniforms: { uTime: THREE.IUniform<number> } 
   useFrame(() => {
     const host = group.current
     if (!host) return
-    host.updateWorldMatrix(true, false)
     const cam = material.uniforms.uCam.value as THREE.Vector3
     cam.copy(camera.position)
     host.worldToLocal(cam)
@@ -482,20 +481,7 @@ function GeoLines() {
       const border = ringsToGeometry(
         decodeRings(geo.border, geo.meta.quantum).map((r) => subdivideLL(r, 0.3)),
       )
-      // Normals are just the normalised position: it is a sphere.
       for (const g of [coast, border]) {
-        const p = g.getAttribute('position')
-        const n = new Float32Array(p.count * 3)
-        for (let i = 0; i < p.count; i++) {
-          const x = p.getX(i)
-          const y = p.getY(i)
-          const z = p.getZ(i)
-          const l = Math.hypot(x, y, z) || 1
-          n[i * 3] = x / l
-          n[i * 3 + 1] = y / l
-          n[i * 3 + 2] = z / l
-        }
-        g.setAttribute('normal', new THREE.BufferAttribute(n, 3))
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.2)
       }
       return { coast, border }
@@ -527,7 +513,7 @@ function GeoLines() {
           uniform vec3 uCam;
           varying float vFacing;
           void main() {
-            vFacing = dot(normalize(normal), normalize(uCam));
+            vFacing = dot(normalize(position), normalize(uCam));
             vec3 p = normalize(position) * uRadius;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
@@ -565,10 +551,7 @@ function GeoLines() {
     // The camera direction has to be re-expressed every frame: the globe turns.
     const host = group.current
     if (!host) return
-    host.updateWorldMatrix(true, false)
-    const cam = camera.position.clone()
-    host.worldToLocal(cam)
-    uniforms.uCam.value.copy(cam)
+    host.worldToLocal(uniforms.uCam.value.copy(camera.position))
   })
 
   if (!state) return null
@@ -746,49 +729,40 @@ function Frame({ children, compact = false, capture = false }: { children: React
 
   const outer = React.useRef<THREE.Group>(null)
   const spin = React.useRef<THREE.Group>(null)
-  /* waiting: parked off-screen; running: flying in (t = start time); done: at rest.
-     The entrance is claimed from intro-state, so it plays whenever this scene
-     arrives: during the opening (it waits for the cover to lift), or after it
-     (it flies in at once). A late scene never pops in at rest. */
-  const entry = React.useRef<{ state: 'waiting' | 'running' | 'done'; t: number }>({ state: 'done', t: 0 })
-  const claimed = React.useRef(false)
-  if (!claimed.current) {
-    claimed.current = true
-    if (!capture && !reducedMotion() && claimGlobeEntrance('live')) {
-      const phase = introPhase()
-      entry.current = phase === 'drawing' || phase === 'settling'
-        ? { state: 'waiting', t: 0 }
-        : { state: 'running', t: performance.now() }
-    }
-  }
-
-  React.useEffect(() => onIntroChange(() => {
-    const phase = introPhase()
-    /* The logo was clicked and the opening is replaying: take the entrance again. */
-    if (entry.current.state === 'done' && !capture && (phase === 'drawing') && claimGlobeEntrance('live')) {
-      entry.current = { state: 'waiting', t: 0 }
+  // Start the flight on the first presentable frame. Loading geometry and
+  // compiling shaders must not spend any of the visitor's entrance time.
+  const startedAt = React.useRef<number | null>(null)
+  React.useLayoutEffect(() => {
+    if (capture || reducedMotion()) return
+    const park = () => {
+      if (globeEntrance() !== 'pending') return
+      startedAt.current = null
+      claimGlobeEntrance('live')
       session?.invalidate.current()
     }
-    if (entry.current.state === 'waiting' && (phase === 'revealing' || phase === 'idle')) {
-      entry.current = { state: 'running', t: performance.now() }
-      session?.invalidate.current()
+    park()
+    const unsubscribe = onIntroChange(park)
+    return () => {
+      unsubscribe()
+      if (globeEntrance() === 'live') setGlobeEntrance('none')
     }
-  }), [session, capture])
+  }, [session?.invalidate, capture])
 
   useFrame(() => {
     const g = outer.current, r = spin.current
     if (!g || !r) return
-    const e = entry.current
     let p = 1
-    if (e.state === 'waiting') p = 0
-    else if (e.state === 'running') {
-      /* Wall-clock time, so a slow device lands on time rather than late. */
-      p = Math.min(1, (performance.now() - e.t) / 1000 / ENTRY_S)
-      if (p >= 1) {
-        e.state = 'done'
-        setGlobeEntrance('none')
+    if (!capture && globeEntrance() === 'live') {
+      const phase = introPhase()
+      if (!session?.ready || phase === 'drawing' || phase === 'settling') {
+        p = 0
+      } else {
+        const now = performance.now()
+        startedAt.current ??= now
+        p = Math.min(1, (now - startedAt.current) / 1000 / ENTRY_S)
+        if (p >= 1) setGlobeEntrance('none')
+        else session.invalidate.current()
       }
-      session?.invalidate.current()
     }
     /* Off to the right by the width of the view plus the globe, so it starts
        fully out of sight whatever the window shape. */

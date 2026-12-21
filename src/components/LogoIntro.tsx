@@ -177,7 +177,7 @@ export function LogoIntro() {
       brand.removeEventListener('click', replay)
       finish()
       // Leaving the page mid-opening: a later visit shows the globe at rest.
-      if (globeEntrance() === 'pending') setGlobeEntrance('none')
+      if (globeEntrance() !== 'none') setGlobeEntrance('none')
     }
   }, [pathname, hash, key, navigationType])
 
