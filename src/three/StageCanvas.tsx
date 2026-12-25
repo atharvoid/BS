@@ -1,5 +1,5 @@
 import React from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, events, useThree } from '@react-three/fiber'
 import { SceneFrames } from './FrameReporting'
 import { useRenderBudget } from './render-budget'
 import { useSceneSession } from './SceneSession'
@@ -84,6 +84,11 @@ export default function StageCanvas({
   return (
     <div ref={host} data-scene-ready={ready} data-motion={!visible || still || !permit ? "frozen" : "running"} style={{ width: '100%', height: '100%', visibility: ready ? 'visible' : 'hidden', opacity: ready ? 1 : 0, transition: 'opacity 450ms ease-out' }}>
     <Canvas
+      events={(state) => ({ ...events(state), compute(event, state) {
+        const rect = state.gl.domElement.getBoundingClientRect()
+        state.pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
+        state.raycaster.setFromCamera(state.pointer, state.camera)
+      } })}
       /* No tone mapping pass: the globe palette is authored in display space,
          and ACES would wash the ocean out to grey. */
       flat

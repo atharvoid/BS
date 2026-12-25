@@ -766,7 +766,7 @@ function Frame({ children, compact = false, capture = false }: { children: React
     }
     /* Off to the right by the width of the view plus the globe, so it starts
        fully out of sight whatever the window shape. */
-    const away = viewport.width * 0.5 + frame.radius * 1.2 + Math.max(0, -frame.x)
+    const away = viewport.width * 0.5 + frame.radius * 1.3 - frame.x
     g.position.x = frame.x + (1 - easeOutCubic(p)) * away
     g.position.y = frame.y
     /* "Facing India" means facing the camera from where the globe actually
