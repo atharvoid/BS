@@ -116,6 +116,7 @@
 .vat__head { position: absolute; inset: 0; z-index: 1; margin: 0; font: inherit; }
 .vat__tab {
   all: unset;
+  -webkit-tap-highlight-color: transparent;
   box-sizing: border-box;
   position: absolute;
   inset: 0;
