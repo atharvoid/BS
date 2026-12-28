@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { sitePages } from './scripts/site-pages.ts'
 
 /* Lists the globe's code chunks (HeroScene, StageCanvas and everything they
    import that the entry does not) in a JSON data block in index.html, so
@@ -44,7 +45,7 @@ function globeChunkList(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), globeChunkList()],
+  plugins: [react(), globeChunkList(), sitePages()],
   server: { port: 5173, strictPort: true },
   preview: { port: 4173 },
   build: {

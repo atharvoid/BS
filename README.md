@@ -71,6 +71,8 @@ so the form, the process steps and the disclaimers cannot drift apart.
 approximation:
 
 - **Coastlines** are Natural Earth 1:50m vector loops, resampled onto the sphere.
+- **Country borders** use all 393 paths in Natural Earth's 1:50m Admin 0 land
+  boundary layer. The globe clips them to the land mask and fades them at the horizon.
 - **Land** is a 2048x1024 coverage mask sampled in the fragment shader, so the
   continents stay solid at any angle.
 - **The sphere itself is carved** from that same mask: every vertex is displaced
@@ -87,8 +89,10 @@ served as local static assets when the globe loads. `scripts/build-geo.mjs` rege
 Earth and is the only thing that needs the raw data:
 
 ```bash
-# once, into /tmp/earth: land50.geojson and borders50.geojson from
-# https://github.com/nvkelso/natural-earth-vector (public domain)
+# Download ne_50m_land.geojson as land50.geojson and
+# ne_50m_admin_0_boundary_lines_land.geojson as borders50.geojson
+# from https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
+# into /tmp/earth or the directory specified by NE_DIR.
 node scripts/build-geo.mjs
 ```
 
@@ -144,12 +148,13 @@ there is no claim that pixels survive browser teardown.
 
 ### SEO and launch configuration
 
-Set optional `VITE_SITE_URL` to the verified public origin before building.
-The current serving origin is used otherwise; no domain or legal identity is
-invented. Route metadata is client-rendered: production prerendering/SSR,
-real 404 status codes, redirects, cache headers and a domain-specific sitemap
-remain deployment checks. The preview should receive a server-side no-index
-header as well as its client-side metadata.
+The build uses `VITE_SITE_URL` or the existing https://bs-eximnexus.vercel.app
+origin. It writes HTML for each route with its own title, description, sharing
+tags and a JavaScript-free fallback. Public routes also get canonical URLs,
+JSON-LD and sitemap entries. Vercel serves the HTML at clean URLs and uses
+`404.html` for missing routes. Preview builds with `VERCEL_ENV=preview` are
+marked noindex. Run `npm run build` before checking `dist/robots.txt`,
+`dist/sitemap.xml` and the HTML. Check redirects and HTTP status on the host.
 
 Configure the form and verify delivery from the hosted origin before launch.
 See the enquiry setup below.
@@ -193,14 +198,15 @@ honeypot stops simple form-filling bots before anything is sent.
 3. Submit one labelled test from the intended origin. Confirm arrival in the selected inbox and check that Gmail's Reply action addresses the visitor.
 4. For client handover, configure the equivalent settings on the client's form, swap the access key and manual recovery contact, rebuild, and repeat the delivery check.
 
-The form preserves the draft after errors and shows the acknowledgement only after
+The form preserves the draft after errors and confirms email submission only after
 Web3Forms accepts the submission. If a timed-out request may have been accepted,
 check before resending. The browser check in `scripts/enquiry-delivery.check.mjs`
 uses a fixture key and intercepted requests. It never sends email.
 
-Form entries are never written to browser storage. A small receipt (subject, visitor
-type, timestamp) is kept in `sessionStorage` after a successful submission so the
-acknowledgement page can show what was handed over.
+Choosing WhatsApp opens a draft. It sends no background email. The buyer must
+press Send in WhatsApp. The status page keeps the full message in memory for
+retrying a blocked popup. Only the categories, visitor type, channel and time go
+into `sessionStorage`, so a reload can distinguish drafts from email submissions.
 
 ---
 

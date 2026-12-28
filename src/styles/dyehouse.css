@@ -700,6 +700,35 @@
 .process__steps h3 { margin-top: 0.9rem; font-family: var(--f-sans); font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; }
 .process__steps p { margin-top: 0.4rem; color: var(--fg-soft); max-width: 34ch; }
 
+.buyer-faq {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.25rem, 3vw, 3rem);
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+.buyer-faq > div { grid-column: 2 / -1; }
+.buyer-faq details { border-top: 1px solid var(--rule); }
+.buyer-faq details:last-child { border-bottom: 1px solid var(--rule); }
+.buyer-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.1rem;
+  cursor: pointer;
+  font: 600 1.1rem/1.4 var(--f-sans);
+  letter-spacing: -0.01em;
+}
+.buyer-faq summary:focus-visible { outline-offset: -2px; }
+.buyer-faq summary::-webkit-details-marker { display: none; }
+.buyer-faq summary::after { content: '+'; font-weight: 400; color: var(--action-text); }
+.buyer-faq details[open] summary::after { content: '−'; }
+.buyer-faq p { margin: 0; padding-bottom: 1.2rem; color: var(--fg-soft); max-width: 62ch; }
+@media (max-width: 900px) {
+  .buyer-faq { grid-template-columns: minmax(0, 1fr); }
+  .buyer-faq > div { grid-column: auto; }
+}
+
 .process__first {
   margin-top: clamp(2.25rem, 5vw, 3.5rem);
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -1204,10 +1233,19 @@ html { scroll-padding-top: 4.6rem; }
 .about-vision__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); align-items: center; }
 .shade-card {
   --notch: 1rem;
+  position: relative;
+  isolation: isolate;
   padding: 1.1rem 1.1rem 1.25rem;
+  rotate: 1deg;
+}
+/* Clip the paper only. The sample can extend past the edge of the card. */
+.shade-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--cotton-lit);
   clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, 0 100%, 0 var(--notch));
-  rotate: 1deg;
 }
 .shade-card__head {
   display: flex;
@@ -1220,7 +1258,10 @@ html { scroll-padding-top: 4.6rem; }
   text-transform: uppercase;
 }
 .shade-card__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.shade-card__row { position: relative; }
 .shade-card__band {
+  width: 100%;
+  text-align: left;
   --on-dye: var(--paper, #faf5ea);
   display: flex;
   align-items: baseline;
@@ -1230,6 +1271,39 @@ html { scroll-padding-top: 4.6rem; }
   color: var(--on-dye);
 }
 .shade-card__band[data-dye='agriculture-food'] { --on-dye: var(--ink); }
+.shade-card__band svg { flex: none; margin-left: auto; align-self: center; opacity: 0.78; }
+.shade-card__band:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.shade-card__photo {
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  right: calc(100% + 0.5rem);
+  top: 50%;
+  width: clamp(8rem, calc(50vw - 29rem), 12rem);
+  padding: 0.4rem;
+  background: var(--paper);
+  border-bottom: 0.45rem solid var(--swatch);
+  transform-origin: right center;
+  transform: translateY(-50%) rotate(-5deg) scale(1);
+  transition: transform 260ms var(--ease-out), opacity 160ms ease;
+}
+.shade-card__photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.shade-card__photo[aria-hidden='true'] {
+  opacity: 0;
+  transform: translateY(-50%) rotate(0deg) scale(0.72);
+}
+@media (min-width: 38rem) and (max-width: 900px) {
+  .shade-card__photo { left: calc(100% + 0.5rem); right: auto; width: 10rem; transform-origin: left center; }
+}
+@media (max-width: 37.999rem), (min-width: 901px) and (max-width: 75rem) {
+  .shade-card__photo { right: -1.35rem; width: 4.75rem; padding: 0.2rem; border-bottom-width: 0.2rem; }
+  .shade-card__band { padding-right: 0.5rem; gap: 0.55rem; }
+  .shade-card__band svg { margin-right: 1.5rem; }
+  .shade-card__band[aria-expanded='true'] svg { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shade-card__photo { transition: none; }
+}
 .shade-card__num { font-family: var(--f-mono); font-size: var(--fs-micro); opacity: 0.8; }
 .shade-card__name {
   font-family: var(--f-display);
@@ -1237,7 +1311,7 @@ html { scroll-padding-top: 4.6rem; }
   font-size: 1.05rem;
   line-height: 1.2;
 }
-:root[data-theme='dark'] .shade-card { background: var(--cotton); }
+:root[data-theme='dark'] .shade-card::before { background: var(--cotton); }
 :root[data-theme='dark'] .shade-card__band { --on-dye: #faf5ea; }
 :root[data-theme='dark'] .shade-card__band[data-dye='agriculture-food'] { --on-dye: var(--ink); }
 

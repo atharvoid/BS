@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import {
   BUSINESS,
   ABOUT_BUSINESS,
@@ -17,6 +18,87 @@ const HERO_TAGS = [
   { id: 'agriculture-food', short: 'Food' },
 ] as const
 
+function ShadeCard() {
+  const list = useRef<HTMLUListElement>(null)
+  const [active, setActive] = useState<number | null>(null)
+
+  // A narrow strip through the viewport picks one sample as a touch user scrolls.
+  useEffect(() => {
+    const follow = matchMedia('(hover: none) and (prefers-reduced-motion: no-preference)')
+    let observer: IntersectionObserver | undefined
+    const observe = () => {
+      observer?.disconnect()
+      if (!follow.matches || !list.current) return
+      const middle = Math.floor(window.innerHeight / 2)
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          const row = entry.target as HTMLLIElement
+          const index = Number(row.dataset.index)
+          if (entry.isIntersecting) setActive(index)
+          else setActive(current => current === index ? null : current)
+        }
+      }, { rootMargin: `-${middle}px 0px -${middle - 2}px 0px` })
+      list.current.querySelectorAll('li').forEach(row => observer?.observe(row))
+    }
+    observe()
+    follow.addEventListener('change', observe)
+    window.addEventListener('resize', observe)
+    return () => {
+      observer?.disconnect()
+      follow.removeEventListener('change', observe)
+      window.removeEventListener('resize', observe)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (active === null) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActive(null)
+    }
+    document.addEventListener('keydown', dismiss)
+    return () => document.removeEventListener('keydown', dismiss)
+  }, [active])
+
+  return (
+    <div className="shade-card reveal">
+      <p className="shade-card__head"><span>Shade card</span><span>{CATEGORIES.length} categories</span></p>
+      <ul className="shade-card__list" ref={list}>
+        {CATEGORIES.map((category, i) => {
+          const photo = CATEGORY_IMAGES[category.id]
+          const preview = `shade-photo-${category.id}`
+          return (
+            <li key={category.id} data-index={i} className="shade-card__row" data-dye={category.id}>
+              <button
+                className="shade-card__band"
+                type="button"
+                data-dye={category.id}
+                aria-expanded={active === i}
+                aria-controls={preview}
+                onPointerEnter={event => { if (event.pointerType === 'mouse') setActive(i) }}
+                onPointerLeave={event => { if (event.pointerType === 'mouse') setActive(null) }}
+                onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setActive(i) }}
+                onBlur={() => setActive(null)}
+                onClick={() => setActive(current => current === i ? null : i)}
+              >
+                <span className="shade-card__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span className="shade-card__name">{category.label}</span>
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
+                  <circle cx="5.5" cy="6" r="1" />
+                  <path d="m2 12 3-3 2 2 4-4 3.5 3.5" />
+                </svg>
+              </button>
+              <span className="shade-card__photo" id={preview} aria-hidden={active !== i}>
+                <img src={smallPhoto(photo.src)} alt={photo.alt} loading="lazy" decoding="async" />
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 export default function About() {
   return (
     <div className="about-page">
@@ -26,6 +108,7 @@ export default function About() {
             <p className="eyebrow eyebrow--bare">{ABOUT_BUSINESS.eyebrow}</p>
             <h1 className="about-hero__title">{ABOUT_BUSINESS.title}</h1>
             <p className="about-hero__lede">{ABOUT_BUSINESS.lede}</p>
+            <p className="about-hero__lede">{ABOUT_BUSINESS.arrangements}</p>
           </div>
           <figure className="about-tags">
             <div className="about-tags__rack" aria-hidden="true">
@@ -60,18 +143,7 @@ export default function About() {
               </figcaption>
             </figure>
 
-            {/* A dyer's shade card: the six categories we source, one dye each. */}
-            <div className="shade-card reveal">
-              <p className="shade-card__head"><span>Shade card</span><span>{CATEGORIES.length} categories</span></p>
-              <ul className="shade-card__list">
-                {CATEGORIES.map((c, i) => (
-                  <li className="shade-card__band" data-dye={c.id} key={c.id}>
-                    <span className="shade-card__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="shade-card__name">{c.label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ShadeCard />
           </div>
         </div>
       </section>

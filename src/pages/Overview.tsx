@@ -10,7 +10,7 @@ import { CraftBand } from '../components/CraftBand'
 import { GlobePoster } from '../components/GlobePoster'
 import { prefetchGlobe } from '../three/globe-prefetch'
 import { introPhase, onIntroChange } from '../components/intro-state'
-import { CTA, HERO } from '../content'
+import { BUYER_FAQ, CTA, HERO, SOURCING_INTRO } from '../content'
 
 /* The globe is the largest scene on the site. Loading it through the stage
    boundary keeps it off the path of the hero's own text: the headline, the lede
@@ -98,30 +98,50 @@ export default function Overview() {
   return (
     <>
       <Hero />
+      <section className="sourcing-intro" aria-labelledby="sourcing-intro-title">
+        <div className="shell sourcing-intro__inner">
+          <h2 id="sourcing-intro-title">
+            {SOURCING_INTRO.title} <em>{SOURCING_INTRO.accent}</em>
+          </h2>
+          <div className="sourcing-intro__copy">
+            <p>{SOURCING_INTRO.overview}</p>
+            <p>{SOURCING_INTRO.detail}</p>
+          </div>
+        </div>
+      </section>
       <SwatchBook />
       <CraftBand />
-      {/* How it works: three steps. The footer's call to action follows
-          directly, so this section does not repeat it. */}
       <section className="process" id="process" aria-labelledby="process-title">
         <div className="shell">
           <h2 className="process__title" id="process-title">How an enquiry works</h2>
           <ol className="process__steps">
             <li>
               <span className="process__n" aria-hidden="true">1</span>
-              <h3>Share your requirement</h3>
-              <p>What you need, any specifications, and where it is going.</p>
+              <h3>Share your requirements</h3>
+              <p>Tell us what you need, the approximate quantity and where it should go. Include any specifications or delivery dates.</p>
             </li>
             <li>
               <span className="process__n" aria-hidden="true">2</span>
-              <h3>We review the details</h3>
-              <p>A person replies by email and asks about anything missing.</p>
+              <h3>Review your options</h3>
+              <p>We check availability and discuss suitable suppliers, sample options and pricing with you before preparing a quote.</p>
             </li>
             <li>
               <span className="process__n" aria-hidden="true">3</span>
-              <h3>Samples, QC and shipping</h3>
-              <p>We arrange samples, check quality before dispatch and coordinate shipping. Terms are agreed in writing.</p>
+              <h3>Quality checks and shipping</h3>
+              <p>Once you confirm the order, we coordinate the agreed quality checks, export paperwork and freight arrangements.</p>
             </li>
           </ol>
+          <section className="buyer-faq" id="faq" aria-labelledby="faq-title">
+            <h2 className="process__title" id="faq-title">Frequently asked questions</h2>
+            <div>
+              {BUYER_FAQ.map(({ question, answer }) => (
+                <details key={question}>
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
       </section>
     </>

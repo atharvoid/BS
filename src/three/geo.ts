@@ -1,3 +1,4 @@
+import type { PackedLines } from './coordinates'
 import { decodeMask } from './mask'
 import { geoBytes, GEO_URLS } from './globe-prefetch'
 import * as THREE from 'three'
@@ -32,14 +33,8 @@ export function llToVec(lon: number, lat: number, r = 1, target = new THREE.Vect
   return target.set(r * Math.cos(theta) * Math.sin(phi), r * Math.sin(theta), r * Math.cos(theta) * Math.cos(phi))
 }
 
-export type PackedLines = {
-  counts: number[]
-  data: string
-  points: number
-}
-
 type GeoFile = {
-  meta: { width: number; height: number; quantum: number }
+  meta: { width: number; height: number; quantum: number; borderQuantum: number }
   coast: PackedLines
   border: PackedLines
 }
@@ -87,9 +82,9 @@ export function getLandMask(): Promise<THREE.Texture> {
 export function subdivideLL(ring: number[][], maxStep = 0.5): THREE.Vector3[] {
   const out: THREE.Vector3[] = []
   const v = new THREE.Vector3()
-  for (let i = 0; i < ring.length; i++) {
+  for (let i = 0; i + 1 < ring.length; i++) {
     const a = ring[i]
-    const b = ring[(i + 1) % ring.length]
+    const b = ring[i + 1]
     let dLon = b[0] - a[0]
     // never interpolate across the antimeridian seam
     if (Math.abs(dLon) > 180) {
@@ -103,6 +98,8 @@ export function subdivideLL(ring: number[][], maxStep = 0.5): THREE.Vector3[] {
       out.push(llToVec(a[0] + dLon * t, a[1] + dLat * t, 1, v).clone())
     }
   }
+  const end = ring[ring.length - 1]
+  if (end) out.push(llToVec(end[0], end[1]))
   return out
 }
 
@@ -110,39 +107,6 @@ export function subdivideLL(ring: number[][], maxStep = 0.5): THREE.Vector3[] {
  *  smooth ramp so the coastline itself stays exactly on the sphere. */
 export function carveVertex(m: number) {
   return 1 + (m - 0.5) * 0.012
-}
-
-/** Decode one packed line set into rings of lon/lat degrees. */
-export function decodeRings(packed: PackedLines, q: number): number[][][] {
-  const bytes = Uint8Array.from(atob(packed.data), (c) => c.charCodeAt(0))
-  const rings: number[][][] = []
-  let i = 0
-  let x = 0
-  let y = 0
-
-  const readVarint = () => {
-    let shift = 0
-    let value = 0
-    for (;;) {
-      const b = bytes[i++]
-      value |= (b & 0x7f) << shift
-      if (!(b & 0x80)) break
-      shift += 7
-    }
-    // zig-zag
-    return (value >>> 1) ^ -(value & 1)
-  }
-
-  for (const count of packed.counts) {
-    const ring: number[][] = []
-    for (let k = 0; k < count; k++) {
-      x += readVarint()
-      y += readVarint()
-      ring.push([x / q, y / q])
-    }
-    rings.push(ring)
-  }
-  return rings
 }
 
 /** Sample the coverage mask at a lon/lat, on the CPU, for vertical carving. */

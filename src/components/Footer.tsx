@@ -11,7 +11,7 @@ export function Footer() {
     <footer className="footer on-dark grain">
       <div className="shell">
         <div className="footer__cta">
-          <p className="footer__cta-title">Tell us what you need. A person replies.</p>
+          <p className="footer__cta-title">Discuss your sourcing needs with our team.</p>
           <Link to="/enquiry" className="btn btn--cta">{CTA.label} <Arrow /></Link>
         </div>
         <div className="footer__top">

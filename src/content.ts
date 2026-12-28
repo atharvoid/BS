@@ -12,7 +12,7 @@ export const BUSINESS = {
   wordmark: 'BS',
   wordmarkRest: 'EXIMNEXUS',
   email: 'bsexim.nexus@gmail.com',
-  descriptor: 'Sourcing & trade coordination, India',
+  descriptor: 'Merchant trading & sourcing in India',
   status: 'Developing business',
   location: 'India',
   /** WhatsApp number in international format, digits only (e.g. '919876543210').
@@ -32,8 +32,34 @@ export const CTA = {
 export const HERO = {
   titleLead: 'Sourcing from India,',
   titleAccent: 'without the guesswork.',
-  lede: 'We find suppliers in India, arrange samples and quality checks, and coordinate shipping for buyers overseas.',
+  lede: 'BS EXIMNEXUS is a merchant trading company based in India. We connect international buyers with Indian manufacturers, growers and artisans.',
 } as const
+
+export const SOURCING_INTRO = {
+  title: 'How we help',
+  accent: 'international buyers',
+  overview: 'We source textiles, handicrafts, food, industrial materials and sustainable products for importers, retailers and manufacturers.',
+  detail: 'Buy directly from BS EXIMNEXUS or work with us to select an Indian supplier. We compare offers, arrange samples and quality checks, and coordinate export documents and shipping.',
+} as const
+
+export const BUYER_FAQ = [
+  {
+    question: 'Can I request a sample before ordering?',
+    answer: 'Yes. Include the product and specifications in your enquiry. We’ll check sample availability and discuss costs and delivery with you.',
+  },
+  {
+    question: 'What is the minimum order quantity?',
+    answer: 'Minimums vary by product and supplier. Share your estimated quantity and we’ll confirm the minimum for your order.',
+  },
+  {
+    question: 'How do you arrange shipping?',
+    answer: 'Share your destination and preferred delivery date. We’ll discuss freight options, timing and which shipping costs your quote covers.',
+  },
+  {
+    question: 'What are the payment terms?',
+    answer: 'After you enquire, you can discuss payment options directly with the owner of BS EXIMNEXUS. We’ll confirm the agreed method and schedule in writing.',
+  },
+] as const
 
 /** A wa.me link to the business number with `text` ready to send, or null
  *  while no number is set. */
@@ -154,7 +180,8 @@ export const CRAFT = {
 export const ABOUT_BUSINESS = {
   eyebrow: 'About',
   title: 'Your sourcing partner in India',
-  lede: 'We connect overseas buyers and buyers in India with Indian suppliers, and help each side agree what is needed before anything is ordered.',
+  lede: 'BS EXIMNEXUS is a diversified merchant trading company based in India. We source goods for buyers in India and overseas, from woven cotton and hand-painted ceramics to spices and machined components.',
+  arrangements: 'When you buy from us, we quote for the goods and manage your order. If you prefer to buy directly from a supplier, we can help you compare offers, assess samples and arrange delivery.',
 } as const
 
 export const LEADERSHIP = { name: 'Bhupendra Sain', role: 'CEO' } as const
@@ -165,25 +192,25 @@ export const LEADERSHIP = { name: 'Bhupendra Sain', role: 'CEO' } as const
  */
 export const ABOUT_VISION = {
   title: 'Our vision',
-  statement: 'To make buying from India feel certain.',
-  body: 'Clear specifications, straight answers, and terms agreed in writing before anything moves.',
+  statement: 'To connect India’s finest producers with buyers worldwide.',
+  body: 'We aim to earn lasting trust as a trading partner by sourcing with care, acting with integrity and upholding international standards of quality.',
   signedBy: LEADERSHIP,
 } as const
 
 export const ABOUT_STANDARDS = [
   {
     num: '01',
-    title: 'Specifications first',
-    body: 'What the product is, its grade, the quantity and where it is going.',
+    title: 'Supplier selection',
+    body: 'We shortlist suppliers against your specifications, quantity and timeline. Whether it’s the weight of a fabric or the grade of a spice, we agree on what to check before dispatch.',
   },
   {
     num: '02',
-    title: 'Terms in writing',
-    body: 'Price, quantity, packing and delivery are confirmed in writing before anything ships.',
+    title: 'Clear terms',
+    body: 'Your quote sets out the product specifications, price, packing and delivery terms. For overseas orders, we confirm who will arrange inspections, prepare export documents and book freight.',
   },
   {
     num: '03',
-    title: 'A person replies',
-    body: 'Every enquiry is answered by a person, by email.',
+    title: 'Dedicated support',
+    body: 'Our team keeps you informed from the first sample through to dispatch. For repeat orders, we use your feedback to refine specifications and keep quality consistent across shipments.',
   },
 ] as const

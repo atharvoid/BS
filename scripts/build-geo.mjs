@@ -4,13 +4,13 @@
  *
  * Source: Natural Earth 1:50m vector data (public domain), fetched to a local
  * directory at build time. Only the compact output below is committed, so the
- * repository stays small and the runtime payload is about 70 KB gzipped.
+ * repository stays small and the browser never requests remote map data.
  *
  * Output under src/three/geo/:
- *   land.png   1-bit-ish coverage mask, grayscale, 1024x512. Drives the carved
+ *   land.png   1-bit-ish coverage mask, grayscale, 2048x1024. Drives the carved
  *              land fill and keeps the continents solid at any viewing angle.
- *   land.json  coastline loops and country borders, quantised to hundredths of
- *              a degree and packed as zig-zag varint deltas, base64. Drives the
+ *   land.json  coastline loops and country borders, quantised and
+ *              packed as signed varint deltas, base64. Drives the
  *              crisp vector outline that a raster mask cannot give.
  */
 
@@ -23,7 +23,8 @@ const OUT_DIR = path.join(process.cwd(), 'src/three/geo')
 
 const W = 2048
 const H = 1024
-const Q = 100 // hundredths of a degree
+const Q = 100 // hundredths of a degree for coastlines
+const BORDER_Q = 1000 // keep the smallest closed borders distinct
 
 /* -------------------------------------------------------------------------- */
 /* load                                                                        */
@@ -201,7 +202,7 @@ function writeVarint(out, value) {
   out.push(v)
 }
 
-function pack(ringsIn, { tol, minPoints, minArea, closed }) {
+function pack(ringsIn, { tol, minPoints, minArea, closed, quantum = Q }) {
   const bytes = []
   let prevX = 0
   let prevY = 0
@@ -215,8 +216,8 @@ function pack(ringsIn, { tol, minPoints, minArea, closed }) {
 
     const pts = []
     for (const p of s) {
-      const x = Math.round(p[0] * Q)
-      const y = Math.round(p[1] * Q)
+      const x = Math.round(p[0] * quantum)
+      const y = Math.round(p[1] * quantum)
       writeVarint(bytes, x - prevX)
       writeVarint(bytes, y - prevY)
       prevX = x
@@ -234,7 +235,9 @@ function pack(ringsIn, { tol, minPoints, minArea, closed }) {
 }
 
 const coast = pack(landRings, { tol: 0.16, minPoints: 8, minArea: 0.04, closed: true })
-const border = pack(borderRings, { tol: 0.2, minPoints: 4, minArea: 0, closed: false })
+// Natural Earth ne_50m_admin_0_boundary_lines_land. Keep even two-point
+// boundaries and every shared endpoint so small neighbours stay connected.
+const border = pack(borderRings, { tol: 0, minPoints: 2, minArea: 0, closed: false, quantum: BORDER_Q })
 
 /* -------------------------------------------------------------------------- */
 
@@ -243,7 +246,7 @@ const png = writeGrayPng(W, H, Buffer.from(mask))
 fs.writeFileSync(path.join(OUT_DIR, 'land.png'), png)
 
 const json = {
-  meta: { source: 'Natural Earth 1:50m (public domain)', width: W, height: H, quantum: Q },
+  meta: { source: 'Natural Earth 1:50m (public domain)', width: W, height: H, quantum: Q, borderQuantum: BORDER_Q },
   coast,
   border,
 }

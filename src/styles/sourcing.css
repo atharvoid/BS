@@ -16,6 +16,36 @@
   initial-value: 0px;
 }
 
+.sourcing-intro {
+  border-top: 1px solid var(--rule);
+  padding-block: clamp(3rem, 6vw, 6rem);
+}
+.sourcing-intro__inner {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+.sourcing-intro h2 {
+  font: 400 var(--fs-h2)/1.08 var(--f-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.sourcing-intro h2 em {
+  display: block;
+  color: var(--action-text);
+}
+.sourcing-intro__copy {
+  max-width: 62ch;
+  font: 400 var(--fs-lead)/1.5 var(--f-serif);
+  color: var(--fg-soft);
+  text-wrap: pretty;
+}
+.sourcing-intro__copy p + p { margin-top: 0.9em; }
+@media (max-width: 760px) {
+  .sourcing-intro__inner { grid-template-columns: 1fr; gap: 1.25rem; }
+}
+
 .vats-section {
   padding-block: var(--section-y);
   background: var(--cotton);

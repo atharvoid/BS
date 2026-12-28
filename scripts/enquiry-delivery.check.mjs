@@ -10,7 +10,9 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
 })
 try {
-  for (const scenario of ['accepted', 'storage-blocked', 'rejected', 'captcha-required', 'invalid-key', 'network-error', 'invalid-json']) {
+  for (const scenario of ['whatsapp', 'whatsapp-shortcut', 'accepted', 'storage-blocked', 'rejected', 'captcha-required', 'invalid-key', 'network-error', 'invalid-json']) {
+    const whatsapp = scenario.startsWith('whatsapp')
+    const shortcut = scenario === 'whatsapp-shortcut'
     const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: scenario === 'accepted' ? 375 : 1200, height: 900 }, serviceWorkers: 'block' })
     let requests = 0
     await context.route('**/*', async route => {
@@ -48,17 +50,21 @@ try {
       Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } })
     })
     const page = await context.newPage()
-    await page.goto(`${origin}/enquiry?category=textiles`, { waitUntil: 'commit' })
+    page.setDefaultTimeout(6000)
+    if (whatsapp) await page.addInitScript(() => {
+      window.open = (url) => { window.testDraft = url; return null }
+    })
+    await page.goto(`${origin}/enquiry?category=textiles${shortcut ? '&via=whatsapp' : ''}`, { waitUntil: 'commit' })
     // One question per step: tick, then Continue (single answers move on by themselves).
     const tick = (value) => page.locator(`.wizard .chip:has(input[value="${value}"])`).click()
     const next = () => page.locator('.wizard__next').click()
+    if (whatsapp) await tick('general')
     await next() // textiles arrives ticked from ?category=textiles
     await tick('overseas-buyer')
     await tick('Cotton fabric'); await next()
     await tick('Apparel'); await next()
     await tick('Full container')
     await tick('Delivered to my port')
-    await tick('None needed'); await next()
     await tick('Within a month')
     await page.locator('#location').fill('Pune'); await next()
     await page.locator('#name').fill('Mock verification')
@@ -68,6 +74,29 @@ try {
     await page.locator('#note').fill('Mock browser test only.')
     await next()
     await page.locator('.btn--submit').waitFor()
+    if (whatsapp) {
+      await page.locator(shortcut ? '.btn--submit' : '.wizard__wa').click()
+      await page.locator('.ack__title').waitFor()
+      const draft = new URL(await page.evaluate(() => window.testDraft))
+      assert.equal(draft.host, 'wa.me')
+      assert.match(draft.searchParams.get('text'), /Mock browser test only/)
+      assert.equal(await page.locator('.btn--wa').getAttribute('href'), draft.href)
+      for (const reload of [false, true]) {
+        if (reload) await page.reload()
+        assert.match(await page.locator('.ack__title').innerText(), /WhatsApp draft/i)
+        assert.match(await page.locator('.ack__notice').innerText(), /Send/)
+        const receipt = await page.locator('.ack__receipt').textContent()
+        assert.match(receipt, /Textiles & fabrics, Other sourcing requests/)
+        assert.match(receipt, /Prepared/)
+        assert.doesNotMatch(receipt, /Submitted/)
+        const saved = await page.evaluate(() => sessionStorage.getItem('bs.enquiry.receipt'))
+        assert.doesNotMatch(saved, /Mock|example.com|Pune/)
+      }
+      assert.equal(requests, 0, 'Drafting a WhatsApp message must never send email')
+      console.log(`PASS ${scenario}: draft, blocked popup recovery and reload`)
+      await context.close()
+      continue
+    }
     // Two synchronous submissions test the in-flight guard, not just button styling.
     await page.locator('form').evaluate(form => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -75,7 +104,7 @@ try {
     })
     if (scenario === 'accepted' || scenario === 'storage-blocked') {
       await page.locator('.ack__title').waitFor({ timeout: 6000 })
-      assert.match(await page.locator('.ack__title').innerText(), /enquiry is with us/i)
+      assert.match(await page.locator('.ack__title').innerText(), /enquiry was submitted/i)
     } else {
       const notice = page.locator('.form__status .notice--error')
       await notice.waitFor()

@@ -103,17 +103,15 @@ function WhatsAppChat() {
         </div>
         <div className="wa-chat__body">
           <p className="wa-chat__bubble">
-            Hello! Tell us what you are sourcing from India. A person reads every message and replies here.
+            Welcome to BS EXIMNEXUS. What would you like to source from India?
           </p>
           <p className="wa-chat__prompt">Start with</p>
           <ul className="wa-chat__options">
             {starters(topic).map((s) => (
               <li key={s.label}>
                 {s.to ? (
-                  /* A few quick choices on the enquiry page, then one press
-                     sends the whole brief on WhatsApp. */
                   <Link className="wa-chat__option wa-chat__option--main" to={s.to} onClick={() => setOpen(false)}>
-                    <span>{s.label}<small>Answer a few quick choices, then send it on WhatsApp</small></span>
+                    <span>{s.label}<small>Share your requirements and send your enquiry on WhatsApp</small></span>
                     {arrow}
                   </Link>
                 ) : (

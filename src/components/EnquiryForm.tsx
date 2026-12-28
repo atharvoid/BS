@@ -71,8 +71,6 @@ export type SentEcho = {
   requirement: string
   /** wa.me link carrying the whole enquiry, for forwarding it on WhatsApp. */
   whatsapp: string | null
-  /** How it was sent: by the form (email), or handed to WhatsApp. */
-  channel: 'email' | 'whatsapp'
 }
 
 type EnquiryContextValue = {
@@ -82,9 +80,6 @@ type EnquiryContextValue = {
   setSending: React.Dispatch<React.SetStateAction<boolean>>
   sent: SentEcho | null
   setSent: React.Dispatch<React.SetStateAction<SentEcho | null>>
-  /** The visitor came from the WhatsApp button: send hands the enquiry to WhatsApp. */
-  viaWhatsApp: boolean
-  setViaWhatsApp: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 const EnquiryContext = React.createContext<EnquiryContextValue | null>(null)
@@ -93,9 +88,8 @@ export function EnquiryProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = React.useState<EnquiryDraft>(EMPTY)
   const [sending, setSending] = React.useState(false)
   const [sent, setSent] = React.useState<SentEcho | null>(null)
-  const [viaWhatsApp, setViaWhatsApp] = React.useState(false)
   return (
-    <EnquiryContext.Provider value={{ draft, setDraft, sending, setSending, sent, setSent, viaWhatsApp, setViaWhatsApp }}>
+    <EnquiryContext.Provider value={{ draft, setDraft, sending, setSending, sent, setSent }}>
       {children}
     </EnquiryContext.Provider>
   )
@@ -113,19 +107,17 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 const STORE_KEY = 'bs.enquiry.receipt'
 
-/**
- * A single receipt is written to sessionStorage only after a submission has
- * been accepted by the provider — just enough for the acknowledgement page to
- * render. Form entries themselves are never persisted.
- */
-type Receipt = { subject: EnquirySubject; role: string; at: string }
+// Keep the channel on reload. A WhatsApp draft is never proof of delivery.
+type Receipt = { channel: 'email' | 'whatsapp'; subjects: EnquirySubject[]; role: string; at: string }
 const receiptStore = createReceiptStore<Receipt>(STORE_KEY, () => sessionStorage, (raw) => {
   if (!raw || typeof raw !== 'object') return null
-  const value = raw as { subject?: unknown; role?: unknown; at?: unknown }
-  if (typeof value.subject !== 'string' || typeof value.role !== 'string' ||
-      !ENQUIRY_FIELDS.role.options.some((option) => option.value === value.role) ||
-      typeof value.at !== 'string' || !Number.isFinite(Date.parse(value.at))) return null
-  return { subject: getCategory(value.subject).id, role: value.role, at: value.at }
+  const { channel, subjects, role, at } = raw as Partial<Receipt>
+  if ((channel !== 'email' && channel !== 'whatsapp') ||
+      !Array.isArray(subjects) || !subjects.length || subjects.length > MAX_CATEGORIES ||
+      !subjects.every(id => CATEGORIES.some(category => category.id === id)) ||
+      typeof role !== 'string' || !ENQUIRY_FIELDS.role.options.some(option => option.value === role) ||
+      typeof at !== 'string' || !Number.isFinite(Date.parse(at))) return null
+  return { channel, subjects, role, at }
 })
 export const readReceipt = receiptStore.read
 const writeReceipt = receiptStore.write
@@ -243,6 +235,7 @@ export function BriefSummary() {
 type FormProps = {
   /** Ask for the category as the first step (the enquiry page). */
   chooseCategory?: boolean
+  viaWhatsApp?: boolean
   /** A heading above the steps (the textiles page); the enquiry page has its own. */
   title?: string
   intro?: React.ReactNode
@@ -256,9 +249,9 @@ type Step = {
   hint?: string
 }
 
-export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps) {
+export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title, intro }: FormProps) {
   const navigate = useNavigate()
-  const { draft, setDraft, sending, setSending, setSent, viaWhatsApp } = useEnquiryDraft()
+  const { draft, setDraft, sending, setSending, setSent } = useEnquiryDraft()
   const [errors, setErrors] = React.useState<Errors>({})
   const [submitError, setSubmitError] = React.useState('')
   const [noteOpen, setNoteOpen] = React.useState(false)
@@ -422,11 +415,6 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
     void send(viaWhatsApp ? 'whatsapp' : 'email')
   }
 
-  /** Email: the form posts to Web3Forms and waits for it to accept.
-   *  WhatsApp: the visitor's WhatsApp opens at once with every answer written
-   *  out (while the press still counts as theirs, or browsers block the
-   *  window); a copy is posted to Web3Forms in the background when the form
-   *  is configured, so the business keeps a record either way. */
   const send = async (channel: 'email' | 'whatsapp') => {
     if (request.current || sending) return
     if (channel === 'email' && !enquiryAccessKey) return
@@ -448,15 +436,18 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
     const rows = briefRows(snapshot)
     const wa = whatsappTextLink(whatsappText(snapshot))
     const finish = () => {
-      writeReceipt({ subject: snapshot.subjects[0], role: snapshot.role, at: new Date().toISOString() })
-      setSent({ email: snapshot.email.trim(), requirement: rows.slice(2).map(([l, v]) => `${l}: ${v}`).join('\n'), whatsapp: wa, channel })
+      writeReceipt({ channel, subjects: snapshot.subjects, role: snapshot.role, at: new Date().toISOString() })
+      setSent({ email: snapshot.email.trim(), requirement: rows.slice(2).map(([l, v]) => `${l}: ${v}`).join('\n'), whatsapp: wa })
       setDraft({ ...EMPTY, subjects: snapshot.subjects })
       navigate('/enquiry/acknowledgement')
     }
 
     if (channel === 'whatsapp') {
       if (!wa) return
-      window.open(wa, '_blank', 'noopener')
+      // A draft can be abandoned. Never email the buyer’s details in the background.
+      window.open(wa, '_blank', 'noopener,noreferrer')
+      finish()
+      return
     }
 
     const controller = new AbortController()
@@ -477,21 +468,6 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
       'Enquiry subject': categoryLabels(snapshot),
     }
     for (const [label, value] of rows) if (!(label in payload)) payload[label] = value
-
-    if (channel === 'whatsapp') {
-      /* WhatsApp has it now; the email copy must not hold the visitor up,
-         and keepalive lets it finish even as the page changes. */
-      if (enquiryAccessKey) {
-        const body = new FormData()
-        for (const [field, value] of Object.entries(payload)) body.set(field, value)
-        body.set('subject', `${payload.subject} (sent on WhatsApp)`)
-        fetch(ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body, keepalive: true }).catch(() => {})
-      }
-      request.current = null
-      setSending(false)
-      finish()
-      return
-    }
 
     const timeout = window.setTimeout(() => controller.abort(), 20_000)
     try {
@@ -716,10 +692,10 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
         </dl>
         <p className={`form__note ${replyTo ? 'form__note--reply' : ''}`}>
           {viaWhatsApp && usesWhatsApp
-            ? <>WhatsApp opens with your answers written out. Press send there and it reaches us.</>
+            ? <>Review your message in WhatsApp and press Send to share it with us.</>
             : replyTo
-              ? <>A person reads it and replies to <strong className="form__reply-to">{replyTo}</strong>.</>
-              : 'A person reads every enquiry and replies by email.'}
+              ? <>Our team will reply to <strong className="form__reply-to">{replyTo}</strong>.</>
+              : 'Our team will review your enquiry and reply by email.'}
         </p>
       </div>
     )
@@ -768,13 +744,13 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
 
           {isReview && viaWhatsApp && usesWhatsApp ? (
             <button className="btn btn--cta btn--submit btn--wa" type="submit" disabled={sending}>
-              <WhatsAppIcon /> Send on WhatsApp
+              <WhatsAppIcon /> Open WhatsApp
             </button>
           ) : isReview ? (
             <div className="wizard__send">
               {usesWhatsApp && (
                 <button type="button" className="wizard__wa" onClick={() => void send('whatsapp')} disabled={sending}>
-                  <WhatsAppIcon /> Or send it on WhatsApp
+                  <WhatsAppIcon /> Or open WhatsApp
                 </button>
               )}
               <button className="btn btn--cta btn--submit" type="submit" disabled={sending || !enquiryAccessKey}>
@@ -798,6 +774,11 @@ export function EnquiryForm({ chooseCategory = false, title, intro }: FormProps)
       </fieldset>
 
       <div aria-live="polite" className="form__status">
+        {isReview && !viaWhatsApp && !enquiryAccessKey && (
+          <p className="notice">
+            Online submission is unavailable. <a href={`mailto:${enquiryContact}`}>Email us directly</a>{usesWhatsApp && ' or use WhatsApp'}.
+          </p>
+        )}
         {submitError && (
           <p className="notice notice--error">
             {submitError}{' '}

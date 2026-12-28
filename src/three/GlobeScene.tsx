@@ -1,3 +1,4 @@
+import { decodeRings, sphereLongitude } from './coordinates'
 import { globeYaw, globeUserYaw } from './globe-pose'
 import { globeFrame, CAPTURE_RADIUS } from './globe-frame'
 import { useSceneDrag } from './useSceneDrag'
@@ -14,7 +15,6 @@ import { reducedMotion } from './motion'
 import { raycastGlobe } from './globe-raycast'
 import {
   carveVertex,
-  decodeRings,
   getLandMask,
   greatCircle,
   loadGeo,
@@ -28,7 +28,7 @@ import {
 /* ==========================================================================
    GlobeScene — a real Earth, built from real geography.
 
-   Everything here is driven by Natural Earth 1:5-m coastline data: the mask
+   Everything here is driven by Natural Earth 1:50m geographic data: the mask
    gives the land its fill, the vectors give it a crisp edge, and the shader
    carves the continents so they stand proud of the sea. Fixed points are true
    coordinates; routes are true great circles.
@@ -84,6 +84,7 @@ const OCEAN_DEEP = '#162038'
 const LAND_LOW = '#c9bda5'
 const LAND_HIGH = '#f2ebdd'
 const COAST_LIGHT = '#faf5ea'
+const BORDER_INK = '#967449'
 
 const globeVert = /* glsl */ `
   varying vec2 vUv;
@@ -426,8 +427,8 @@ function Earth({ uniforms }: { uniforms: { uTime: THREE.IUniform<number>; uSun: 
     const uv = geometry.attributes.uv as THREE.BufferAttribute
     const v = new THREE.Vector3()
     for (let i = 0; i < pos.count; i++) {
-      const lon = uv.getX(i) * 360 - 180
-      const lat = 90 - uv.getY(i) * 180
+      const lon = sphereLongitude(uv.getX(i))
+      const lat = uv.getY(i) * 180 - 90
       const r = carveVertex(sampleMask(px.data, px.width, px.height, lon, lat))
       v.fromBufferAttribute(pos, i).normalize().multiplyScalar(r)
       pos.setXYZ(i, v.x, v.y, v.z)
@@ -473,13 +474,13 @@ function Earth({ uniforms }: { uniforms: { uTime: THREE.IUniform<number>; uSun: 
  * coastlines from showing through the ocean, and it costs nothing per frame.
  */
 function GeoLines() {
-  const [geo] = React.use(globeAssets)
+  const [geo, , mask] = React.use(globeAssets)
   const state = React.useMemo(() => {
       const coast = ringsToGeometry(
         decodeRings(geo.coast, geo.meta.quantum).map((r) => subdivideLL(r, 0.45)),
       )
       const border = ringsToGeometry(
-        decodeRings(geo.border, geo.meta.quantum).map((r) => subdivideLL(r, 0.3)),
+        decodeRings(geo.border, geo.meta.borderQuantum).map((r) => subdivideLL(r, 0.3)),
       )
       for (const g of [coast, border]) {
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.2)
@@ -498,23 +499,35 @@ function GeoLines() {
   const uniforms = useMemoCam()
 
   const mat = React.useCallback(
-    (radius: number, opacity: number) =>
+    (radius: number, opacity: number, border = false) =>
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
+        defines: border ? { LAND_BORDER: 1 } : {},
         uniforms: {
           uCam: uniforms.uCam,
           uRadius: { value: radius },
           uOpacity: { value: opacity },
-          uTint: { value: new THREE.Color('#f7eeda') },
+          uTint: { value: new THREE.Color(border ? BORDER_INK : '#f7eeda') },
+          uMask: { value: mask },
         },
         vertexShader: /* glsl */ `
           uniform float uRadius;
           uniform vec3 uCam;
           varying float vFacing;
+          #ifdef LAND_BORDER
+            varying vec2 vMap;
+          #endif
           void main() {
-            vFacing = dot(normalize(position), normalize(uCam));
-            vec3 p = normalize(position) * uRadius;
+            vec3 normalDir = normalize(position);
+            vec3 p = normalDir * uRadius;
+            #ifdef LAND_BORDER
+              vFacing = dot(normalDir, normalize(uCam - p));
+              vMap = vec2(atan(normalDir.x, normalDir.z) / 6.2831853,
+                          asin(clamp(normalDir.y, -1.0, 1.0)) / 3.14159265) + 0.5;
+            #else
+              vFacing = dot(normalDir, normalize(uCam));
+            #endif
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
@@ -523,19 +536,30 @@ function GeoLines() {
           uniform float uOpacity;
           uniform vec3 uTint;
           varying float vFacing;
+          #ifdef LAND_BORDER
+            varying vec2 vMap;
+            uniform sampler2D uMask;
+          #endif
           void main() {
             if (vFacing < 0.015) discard;
             /* Fade in over the limb so the outline does not end abruptly. */
             float a = uOpacity * smoothstep(0.015, 0.22, vFacing);
+            #ifdef LAND_BORDER
+              // End the ink at the land edge, even on river deltas and islands.
+              a *= smoothstep(0.52, 0.93, texture2D(uMask, vMap).r);
+            #endif
             gl_FragColor = vec4(uTint, a);
           }
         `,
       }),
-    [uniforms.uCam],
+    [uniforms.uCam, mask],
   )
 
-  const coastMat = React.useMemo(() => mat(1.0105, 0.85), [mat])
-  const borderMat = React.useMemo(() => mat(1.0102, 0.2), [mat])
+  // The coast meets sea level at radius 1. Lifting the line above the
+  // highest land projects a second outline into the water near the limb.
+  const coastMat = React.useMemo(() => mat(1.0002, 0.85), [mat])
+  // Just above the carved plateau (1.006), so borders hug the terrain on rotation.
+  const borderMat = React.useMemo(() => mat(1.0062, 0.53, true), [mat])
   React.useEffect(
     () => () => {
       coastMat.dispose()

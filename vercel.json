@@ -6,9 +6,8 @@
   "redirects": [
     { "source": "/textiles", "destination": "/enquiry?category=textiles", "permanent": false }
   ],
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
-  ],
+  "cleanUrls": true,
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",

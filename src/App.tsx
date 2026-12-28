@@ -1,6 +1,7 @@
 import { TextTransitions } from './components/TextTransitions'
 import { RouteVeil } from './components/RouteVeil'
 import React from 'react'
+import { renderHead, siteOrigin } from './seo'
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { Nav } from './components/Nav'
 import { Footer } from './components/Footer'
@@ -108,33 +109,10 @@ function ScrollManager() {
 function PageMetadata() {
   const { pathname } = useLocation()
   React.useEffect(() => {
-    const pages: Record<string, [string, string]> = {
-      '/': ['BS EXIMNEXUS | Import and export sourcing in India', 'Sourcing and trade coordination in India for overseas buyers, buyers in India and Indian suppliers: textiles, handicrafts, food, industrial materials and more.'],
-      '/about': ['About | BS EXIMNEXUS', 'An India-based sourcing and trade coordination desk. How we work with buyers and suppliers.'],
-      '/enquiry': ['Get a Free Sourcing Quote | BS EXIMNEXUS', 'Describe what you need or supply and get a free sourcing quote.'],
-      '/privacy': ['Privacy | BS EXIMNEXUS', 'How details sent through the enquiry form are used.'],
-      '/enquiry/acknowledgement': ['Enquiry acknowledgement | BS EXIMNEXUS', 'Submission status for this browser session.'],
-    }
-    const [title, description] = pages[pathname] ?? ['Page not found | BS EXIMNEXUS', 'This page is not part of the BS EXIMNEXUS website.']
-    document.title = title
-    document.querySelector('meta[name="description"]')?.setAttribute('content', description)
-    document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
-    document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
-    const publicPage = ['/', '/about', '/enquiry', '/privacy'].includes(pathname)
-    const preview = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname)
-    document.querySelector('meta[name="robots"]')?.setAttribute('content', publicPage && !preview ? 'index,follow' : 'noindex,follow')
-    // Never publish an invented domain. An optional verified deployment URL
-    // overrides the current origin; query strings and fragments are excluded.
-    let origin = location.origin
-    try {
-      const configured = import.meta.env.VITE_SITE_URL
-      if (configured && /^https?:/.test(new URL(configured).protocol)) origin = new URL(configured).origin
-    } catch { /* Use the actual serving origin for invalid configuration. */ }
-    const canonical = new URL(pathname, origin).href
-    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]') ?? document.createElement('link')
-    link.rel = 'canonical'; link.href = canonical
-    if (!link.parentNode) document.head.appendChild(link)
-    document.querySelector('meta[property="og:url"]')?.setAttribute('content', canonical)
+    const origin = siteOrigin(import.meta.env.VITE_SITE_URL)
+    const head = renderHead(pathname, origin, location.origin !== origin)
+    document.head.querySelectorAll('[data-seo]').forEach(node => node.remove())
+    document.head.insertAdjacentHTML('beforeend', head)
   }, [pathname])
   return null
 }
