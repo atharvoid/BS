@@ -8,7 +8,7 @@ import { Logo } from './Logo'
    it. A thin base line carries the year and the privacy link. */
 export function Footer() {
   return (
-    <footer className="footer on-dark grain">
+    <footer id="contact" className="footer on-dark grain">
       <div className="shell">
         <div className="footer__cta">
           <p className="footer__cta-title">Discuss your sourcing needs with our team.</p>

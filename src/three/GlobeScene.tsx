@@ -314,7 +314,7 @@ function RouteLines({ uniforms }: { uniforms: { uTime: THREE.IUniform<number> } 
               head += exp(-d * 34.0) * 1.1 + exp(-d * 8.0) * 0.28;
             }
 
-            float a = base + head;
+            float a = (base + head) * mix(0.62, 1.0, smoothstep(0.0, 0.24, vAlong));
             /* Nothing on the far hemisphere. */
             a *= smoothstep(0.015, 0.30, vFacing);
             vec3 c = vColor * (0.55 + head * 1.5);

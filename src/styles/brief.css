@@ -476,9 +476,9 @@
   .review__row { grid-template-columns: minmax(0, 1fr) auto; }
   .review__row dt { grid-column: 1 / -1; }
 
-  /* Back and Continue stay under the thumb. */
+  /* Keep the controls in flow so they cannot cover answers or errors. */
   .wizard__nav {
-    position: sticky;
+    position: static;
     bottom: 0;
     z-index: 8;
     margin-inline: -1.1rem;
@@ -487,7 +487,7 @@
     background: color-mix(in srgb, var(--cotton-lit) 96%, transparent);
     border-top: 1px solid var(--rule);
   }
-  .wizard__nav .btn { min-width: 0; flex: 0 1 12rem; }
+  .wizard__nav > .btn { min-width: 0; flex: 0 1 12rem; }
   /* The floating WhatsApp button would sit on Continue: it steps aside while
      the form is on screen (ContactDock sets data-tucked). */
   .wa-chat[data-tucked='true'] { opacity: 0; translate: 0 12px; pointer-events: none; visibility: hidden; }
@@ -527,4 +527,15 @@
 }
 @media (max-width: 760px) {
   .wizard__tap { flex: 0 1 auto; text-align: right; }
+}
+
+.wizard__send .btn--submit { min-width: 0; flex: none; }
+.enquiry-body__grid:has(.step-review) .brief-summary { display: none; }
+.wizard__tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin: .75rem 0; }
+.wizard__tools button { font-size: var(--fs-small); }
+:root[data-theme='light'] .nav:not(.nav--open) .brand-logo { --brand-mark: #906915; --brand-name: #906915; }
+.wa-chat[data-tucked='true'][data-open='false'] { visibility: hidden; pointer-events: none; }
+@media (max-height: 740px) {
+  .drawer .drawer__link { padding-block: .55rem; font-size: 1.4rem; }
+  .drawer { overflow-y: auto; }
 }

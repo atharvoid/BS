@@ -48,22 +48,19 @@ function WhatsAppChat() {
   // A new page closes the card.
   React.useEffect(() => setOpen(false), [pathname])
 
-  /* On a phone the button would cover the form's Continue, so it steps aside
-     while a form is on screen. */
   const [tucked, setTucked] = React.useState(false)
   React.useEffect(() => {
-    setTucked(false)
-    const form = document.querySelector('.wizard')
-    if (!form) return
-    const phone = matchMedia('(max-width: 760px)')
-    let inView = false
-    const update = () => setTucked(inView && phone.matches)
-    const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; update() })
-    observer.observe(form)
-    phone.addEventListener('change', update)
-    return () => { observer.disconnect(); phone.removeEventListener('change', update) }
+    const busy = new Set<Element>()
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) busy.add(entry.target)
+        else busy.delete(entry.target)
+      }
+      setTucked(busy.size > 0)
+    })
+    document.querySelectorAll('.vats-section, .craft, .shade-card, .buyer-faq, .footer').forEach(el => observer.observe(el))
+    return () => observer.disconnect()
   }, [pathname])
-  React.useEffect(() => { if (tucked) setOpen(false) }, [tucked])
 
   React.useEffect(() => {
     if (!open) return
@@ -149,6 +146,28 @@ export function ContactDock() {
   /* No floating quote bar where it would only sit over reading: the enquiry
      itself, and the privacy notice. */
   const noBar = onEnquiry || pathname === '/privacy'
+  const [category, setCategory] = React.useState('')
+  const [hasAction, setHasAction] = React.useState(false)
+  React.useEffect(() => {
+    const products = document.querySelector('#products')
+    if (!products) { setCategory(''); setHasAction(false); return }
+    let visible = false
+    const sync = () => setCategory(visible ? products.querySelector('.vat__tab[aria-expanded="true"]')?.id.slice(4) ?? '' : '')
+    const actions = new Set<Element>()
+    const observer = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.target === products) visible = e.isIntersecting
+        else if (e.isIntersecting) actions.add(e.target)
+        else actions.delete(e.target)
+      }
+      sync()
+      setHasAction(actions.size > 0)
+    })
+    document.querySelectorAll('#products, .hero__actions .btn, .vat__cta, .craft').forEach(el => observer.observe(el))
+    const changes = new MutationObserver(sync)
+    changes.observe(products, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] })
+    return () => { observer.disconnect(); changes.disconnect() }
+  }, [pathname])
   const [shown, setShown] = React.useState(false)
 
   React.useEffect(() => {
@@ -172,8 +191,8 @@ export function ContactDock() {
   return (
     <>
       {!noBar && (
-        <div className="quote-bar" data-shown={shown} aria-hidden={!shown}>
-          <Link to="/enquiry" className="btn btn--cta" tabIndex={shown ? undefined : -1}>
+        <div className="quote-bar" data-shown={shown && !hasAction} aria-hidden={!shown || hasAction}>
+          <Link to={category ? '/enquiry?category=' + category : '/enquiry'} className="btn btn--cta" tabIndex={shown && !hasAction ? undefined : -1}>
             {CTA.label} <Arrow />
           </Link>
         </div>

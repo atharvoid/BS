@@ -33,9 +33,9 @@ const NAMES: Record<string, string> = {
   '/privacy': 'Privacy',
 }
 
-const IN = 560
-const HOLD = 160
-const OUT = 1100
+const IN = 380
+const HOLD = 90
+const OUT = 740
 const IN_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
 const OUT_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)'
 /* The cloth lifts once the browser is free, but never waits longer than this. */

@@ -143,7 +143,7 @@
 .craft__link:focus-visible { outline: 2px solid var(--action-text); outline-offset: 3px; border-radius: 2px; }
 
 /* One screen of travel between prints, plus a short hold on the last. */
-.craft--seq .craft__track { height: calc((var(--n) + 0.35) * 100svh); }
+.craft--seq .craft__track { height: calc(var(--n) * 72svh); }
 .craft--seq .craft__stage {
   position: sticky;
   top: 0;

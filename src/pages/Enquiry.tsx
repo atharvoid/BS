@@ -1,10 +1,10 @@
 import { ContactLinks } from '../components/ContactLinks'
 import React from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BriefSummary, EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
+import { BriefSummary, EMPTY, EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
 import { useWhatsAppLink } from '../components/ContactDock'
 import { CATEGORIES, CTA, type CategoryId } from '../content'
-import { MAX_CATEGORIES } from '../enquiry-options'
+
 
 export default function Enquiry() {
   const [params] = useSearchParams()
@@ -18,9 +18,9 @@ export default function Enquiry() {
   React.useEffect(() => {
     if (!CATEGORIES.some((item) => item.id === linked)) return
     const id = linked as CategoryId
-    setDraft((current) => current.subjects.includes(id)
+    setDraft((current) => current.subjects[0] === id
       ? current
-      : { ...current, subjects: [id, ...current.subjects].slice(0, MAX_CATEGORIES) })
+      : { ...EMPTY, subjects: [id] })
   }, [linked, setDraft])
 
   return (
@@ -35,7 +35,7 @@ export default function Enquiry() {
         <div className="shell">
           <div className="enquiry-body__grid">
             <div className="enquiry-body__form">
-              <EnquiryForm chooseCategory viaWhatsApp={viaWhatsApp} />
+              <EnquiryForm key={linked} chooseCategory viaWhatsApp={viaWhatsApp} />
             </div>
             <aside className="enquiry-body__side" aria-label="About this enquiry">
               <BriefSummary />

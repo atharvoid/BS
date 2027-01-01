@@ -11,6 +11,12 @@ const LINKS = [
   { to: '/about', label: 'About' },
 ]
 
+const MOBILE_LINKS = [...LINKS,
+  { to: '/#process', label: 'How we work' },
+  { to: '/#faq', label: 'FAQ' },
+  { to: '/#contact', label: 'Contact' },
+]
+
 export function Nav() {
   const [open, setOpen] = React.useState(false)
   const [lifted, setLifted] = React.useState(false)
@@ -138,7 +144,7 @@ export function Nav() {
 
       <div ref={drawer} id="nav-drawer" className={`drawer ${open ? 'drawer--open' : ''}`} data-tone="dark" hidden={!open}>
         <nav className="drawer__links" aria-label="Mobile">
-          {LINKS.map((l, i) => (
+          {MOBILE_LINKS.map((l, i) => (
             <Link
               key={l.to}
               to={l.to}

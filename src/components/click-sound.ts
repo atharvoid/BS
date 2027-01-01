@@ -12,8 +12,7 @@
  * visitor's first press or key (browsers require a gesture), fades in over
  * several seconds, pauses while the tab is hidden, and fades out when muted.
  *
- * One switch for all of it: the speaker button in the header. On by
- * default; muting is remembered. Never sounds while typing in a text field. */
+ * One switch for all of it: the speaker button in the header. Off until the visitor opts in. Never sounds while typing in a text field. */
 
 import { ambientReady, prepareAmbient, startAmbient, stopAmbient } from './ambient'
 import { introActive } from './intro-state'
@@ -26,7 +25,7 @@ let noise: AudioBuffer | null = null
 const listeners = new Set<() => void>()
 
 export function soundOn(): boolean {
-  try { return localStorage.getItem(KEY) !== 'off' } catch { return true }
+  try { return localStorage.getItem(KEY) === 'on' } catch { return false }
 }
 
 export function setSound(on: boolean) {

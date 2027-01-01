@@ -45,18 +45,24 @@ export type EnquiryDraft = {
   /** The text typed after picking "Other", per question id. */
   other: Record<string, string>
   location: string
+  quick: boolean
+  specs: string
+  company: string
+  amount: string
+  reference: string
   note: string
   name: string
   email: string
   phone: string
 }
 
-const EMPTY: EnquiryDraft = {
+export const EMPTY: EnquiryDraft = {
   subjects: [],
   role: '',
   answers: {},
   other: {},
   location: '',
+  quick: false, specs: '', company: '', amount: '', reference: '',
   note: '',
   name: '',
   email: '',
@@ -150,11 +156,15 @@ function briefItems(d: EnquiryDraft): BriefItem[] {
   const items: BriefItem[] = []
   if (d.subjects.length) items.push({ step: 'subject', label: d.subjects.length > 1 ? 'Categories' : 'Category', value: categoryLabels(d) })
   if (d.role) items.push({ step: 'role', label: 'I am', value: ROLE_LABEL[d.role] ?? d.role })
-  for (const q of questionsFor(d.subjects, d.role, d.answers.products ?? [])) {
+  for (const q of d.quick ? [] : questionsFor(d.subjects, d.role, d.answers.products ?? [])) {
     const text = answerText(d, q)
     if (text) items.push({ step: q.id, label: q.short, value: text })
   }
   if (d.role && d.location.trim()) items.push({ step: 'location', label: locationQuestion(d.role).short, value: d.location.trim() })
+  if (d.amount.trim()) items.push({ step: 'location', label: 'Quantity and units', value: d.amount.trim() })
+  if (d.specs.trim()) items.push({ step: 'location', label: 'Specifications', value: d.specs.trim() })
+  if (d.reference.trim()) items.push({ step: 'location', label: 'Reference', value: d.reference.trim() })
+  if (d.company.trim()) items.push({ step: 'contact', label: 'Company', value: d.company.trim() })
   if (d.note.trim()) items.push({ step: 'contact', label: 'Note', value: d.note.trim() })
   return items
 }
@@ -171,7 +181,7 @@ function whatsappText(d: EnquiryDraft) {
     '',
     `*Name:* ${d.name.trim()}`,
     `*Email:* ${d.email.trim()}`,
-    `*Phone:* ${d.phone.trim()}`,
+    ...(d.phone.trim() ? [`*Phone:* ${d.phone.trim()}`] : []),
   ].join('\n')
 }
 
@@ -194,7 +204,7 @@ function contactErrors(d: EnquiryDraft): Errors {
   if (d.name.trim().length < 2) e.name = 'Please add your name.'
   if (!EMAIL_PATTERN.test(d.email.trim())) e.email = 'Please check the email address. That is where the reply goes.'
   // At least 7 digits; digits, spaces, + ( ) . - only; starts with + or a digit.
-  if ((d.phone.match(/\d/g) ?? []).length < 7 || !/^[+\d][\d\s().-]{5,24}$/.test(d.phone.trim()))
+  if (d.phone.trim() && ((d.phone.match(/\d/g) ?? []).length < 7 || !/^[+\d][\d\s().-]{5,24}$/.test(d.phone.trim())))
     e.phone = 'Please add a phone number with its country code, for example +91 98765 43210.'
   if (d.note.length > 1000) e.note = 'Please keep the note under 1,000 characters.'
   return e
@@ -271,7 +281,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
     setSending(false)
   }, [setSending])
 
-  const questions = questionsFor(draft.subjects, draft.role, draft.answers.products ?? [])
+  const questions = draft.quick ? [] : questionsFor(draft.subjects, draft.role, draft.answers.products ?? [])
   const place = locationQuestion(draft.role)
 
   const steps: Step[] = [
@@ -288,11 +298,13 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
   const step = steps[index]
   const question = questions.find((q) => q.id === step.id)
   /** Until the role is chosen the total is not known; show the usual length. */
-  const total = draft.role ? steps.length : steps.length + 8
+  const total = draft.role ? steps.length : steps.length + (draft.quick ? 3 : 8)
 
   const errorsFor = (id: string, d: EnquiryDraft): Errors => {
     if (id === 'subject') return { subject: subjectError(d) }
     if (id === 'role') return { role: roleError(d) }
+    if (id === 'location' && d.quick && d.specs.trim().length < 3) return { specs: 'Describe the product you need or supply.' }
+    if (id === 'location' && d.reference.trim() && !/^https?:\/\/[^\s/]+(?:\/[^\s]*)?$/i.test(d.reference.trim())) return { reference: 'Enter a full link starting with https:// or http://.' }
     if (id === 'location') return { location: d.location.trim().length < 2 ? 'Pick a place from the list, or type a city or country.' : undefined }
     if (id === 'contact') return contactErrors(d)
     const q = questionsFor(d.subjects, d.role, d.answers.products ?? []).find((item) => item.id === id)
@@ -356,7 +368,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
 
   const clear = (key: string) => setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev))
 
-  const setText = (k: 'location' | 'note' | 'name' | 'email' | 'phone') => (value: string) => {
+  const setText = (k: 'amount' | 'specs' | 'company' | 'reference' | 'location' | 'note' | 'name' | 'email' | 'phone') => (value: string) => {
     setDraft((d) => ({ ...d, [k]: value }))
     clear(k)
   }
@@ -399,7 +411,8 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
     window.requestAnimationFrame(() => {
       const field = form.current?.querySelector<HTMLElement>(`[data-field="${key}"]`)
       const el = field?.querySelector<HTMLElement>('input:not([type="radio"]):not([type="checkbox"]), textarea') ?? field?.querySelector<HTMLElement>('input')
-      el?.focus()
+      el?.focus({ preventScroll: true })
+      field?.scrollIntoView({ block: 'center', behavior: 'instant' })
     })
   }
 
@@ -464,7 +477,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
       'Destination or business location': snapshot.location.trim(),
       name: snapshot.name.trim(),
       email: snapshot.email.trim(),
-      Phone: snapshot.phone.trim(),
+      ...(snapshot.phone.trim() ? { Phone: snapshot.phone.trim() } : {}),
       'Enquiry subject': categoryLabels(snapshot),
     }
     for (const [label, value] of rows) if (!(label in payload)) payload[label] = value
@@ -575,6 +588,11 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
     if (step.id === 'subject') {
       return (
         <div data-field="subject">
+          <div className="wizard__tools">
+            <button type="button" className="tlink" onClick={() => setDraft(d => ({ ...d, quick: !d.quick }))}>
+              {draft.quick ? 'Use guided questions' : 'Switch to quick enquiry'}
+            </button>
+          </div>
           <div className="chips chips--category" role="group" aria-labelledby="step-title" aria-describedby={describe(hintId, errors.subject && 'step-error')}>
             {CATEGORIES.map((item, index) => {
               const on = draft.subjects.includes(item.id)
@@ -614,6 +632,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
 
     if (step.id === 'location') {
       return (
+        <div className="step-contact">
         <div className="field step-field" data-field="location">
           <label className="visually-hidden" htmlFor="location">{place.label}</label>
           <PlaceSearch
@@ -625,6 +644,19 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
             invalid={!!errors.location}
             describedBy={describe(hintId, errors.location && 'step-error')}
           />
+        </div>
+        <div className="field" data-field="amount">
+          <label className="field__label" htmlFor="amount">Quantity and units (optional)</label>
+          <input id="amount" maxLength={80} placeholder="e.g. 5,000 metres or 20 tonnes" value={draft.amount} onChange={e => setText('amount')(e.target.value)} />
+        </div>
+        <div className="field" data-field="specs">
+          <label className="field__label" htmlFor="specs">Product and specifications{!draft.quick && ' (optional)'}</label>
+          <textarea id="specs" rows={3} maxLength={700} required={draft.quick} placeholder="Product, grade, size, finish or packing" value={draft.specs} onChange={e => setText('specs')(e.target.value)} />
+        </div>
+        <div className="field" data-field="reference">
+          <label className="field__label" htmlFor="reference">Reference link (optional)</label>
+          <input id="reference" type="url" placeholder="https://" maxLength={500} value={draft.reference} onChange={e => setText('reference')(e.target.value)} />
+        </div>
         </div>
       )
     }
@@ -646,9 +678,13 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
               aria-invalid={!!errors.email} aria-describedby={describe(errors.email && 'email-error')} autoComplete="email" inputMode="email" />
             {errors.email && <p className="field__error" id="email-error">{errors.email}</p>}
           </div>
+          <div className="field" data-field="company">
+            <label className="field__label" htmlFor="company">Company (optional)</label>
+            <input id="company" autoComplete="organization" maxLength={120} value={draft.company} onChange={e => setText('company')(e.target.value)} />
+          </div>
           <div className="field" data-field="phone">
-            <label className="field__label" htmlFor="phone">{usesWhatsApp ? 'Phone / WhatsApp number' : ENQUIRY_FIELDS.phone.label}</label>
-            <input id="phone" aria-required="true" maxLength={25} type="tel" value={draft.phone}
+            <label className="field__label" htmlFor="phone">{usesWhatsApp ? 'Phone / WhatsApp number' : ENQUIRY_FIELDS.phone.label} (optional)</label>
+            <input id="phone" maxLength={25} type="tel" value={draft.phone}
               onChange={(event) => setText('phone')(event.target.value)} placeholder={ENQUIRY_FIELDS.phone.placeholder}
               aria-invalid={!!errors.phone} aria-describedby={describe('phone-hint', errors.phone && 'phone-error')} autoComplete="tel" inputMode="tel" />
             <p className="field__hint field__hint--after" id="phone-hint">Include the country code.</p>
@@ -722,6 +758,16 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
         </div>
       </div>
 
+      {index > 0 && <div className="wizard__tools">
+        <button type="button" className="tlink" disabled={sending} onClick={() => {
+          if (!window.confirm('Clear these answers and start a new enquiry?')) return
+          setDraft(EMPTY)
+          setAutoNext(0)
+          setReturnToReview(false)
+          setNoteOpen(false)
+          goTo('subject', 'back')
+        }}>Start over</button>
+      </div>}
       <fieldset disabled={sending} className="form__body">
         <div className="wizard__step" key={step.id} data-dir={direction}>
           <h3 className="wizard__title" id="step-title" ref={heading} tabIndex={-1}>{step.title}</h3>
