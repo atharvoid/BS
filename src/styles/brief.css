@@ -533,7 +533,7 @@
 .enquiry-body__grid:has(.step-review) .brief-summary { display: none; }
 .wizard__tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin: .75rem 0; }
 .wizard__tools button { font-size: var(--fs-small); }
-:root[data-theme='light'] .nav:not(.nav--open) .brand-logo { --brand-mark: #906915; --brand-name: #906915; }
+:root[data-theme='light'] .nav:not(.nav--open) .brand-logo { --brand-mark: var(--action-text); --brand-name: var(--action-text); }
 .wa-chat[data-tucked='true'][data-open='false'] { visibility: hidden; pointer-events: none; }
 @media (max-height: 740px) {
   .drawer .drawer__link { padding-block: .55rem; font-size: 1.4rem; }

@@ -69,6 +69,7 @@
 .nav { color: var(--fg); }
 .nav::after { background: var(--rule); }
 .nav--lifted { background: var(--cotton); color: var(--fg); }
+.nav--open { --fg: var(--paper); background: transparent; color: var(--paper); }
 .nav, .drawer { --accent: var(--action-text); }
 
 .nav .brand-logo { --brand-mark: var(--logo); --brand-name: var(--logo); }
@@ -81,6 +82,8 @@
 .nav__toggle-bar { background: currentColor; }
 
 .drawer { background: var(--indigo); color: var(--paper); }
+.drawer .tlink { color: var(--paper); }
+.drawer .drawer__mail { border-bottom: 0; }
 .drawer__link { font-family: var(--f-display); }
 .drawer__desc { color: #c3cadb; }
 

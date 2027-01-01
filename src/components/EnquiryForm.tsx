@@ -1,17 +1,33 @@
 import { createReceiptStore } from './receipt-store'
 import { enquiryAccessKey, enquiryContact } from './enquiry-config'
+import {
+  EMAIL_PATTERN,
+  EMPTY,
+  OTHER,
+  briefItems,
+  briefRows,
+  contactErrors,
+  emailPayload,
+  locationErrors,
+  picks,
+  whatsappText,
+  type EnquiryDraft,
+  type EnquirySubject,
+  type Errors,
+} from './enquiry-logic'
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BUSINESS, CATEGORIES, ENQUIRY_FIELDS, getCategory, whatsappTextLink, type CategoryId } from '../content'
+import { BUSINESS, CATEGORIES, ENQUIRY_FIELDS, whatsappTextLink, type CategoryId } from '../content'
 import { MAX_CATEGORIES, locationQuestion, questionsFor, type Question, type RoleId } from '../enquiry-options'
 import { PlaceSearch } from './PlaceSearch'
 import { CategoryTag } from './CategoryTag'
 import { WhatsAppIcon } from './WhatsAppIcon'
 
+export { EMPTY, briefRows, type EnquiryDraft, type EnquirySubject }
+
 const ENDPOINT = 'https://api.web3forms.com/submit'
 const UNCONFIRMED = 'We couldn’t confirm your submission. Check before sending it again.'
 const REJECTED = 'The enquiry service could not accept your request. Please try again later.'
-const OTHER = 'Other'
 /** Pause between picking a single answer and moving on: long enough to see
  *  the tick land, short enough to feel immediate. */
 const AUTO_NEXT_MS = 320
@@ -32,41 +48,6 @@ function rejectionMessage(status: number, data: SubmissionResponse | null) {
   if (/access[_ -]?key|form id/i.test(message))
     return 'The Web3Forms access key was rejected. Check the key and rebuild the preview.'
   return `${REJECTED} (Web3Forms HTTP ${status})`
-}
-
-export type EnquirySubject = CategoryId
-
-export type EnquiryDraft = {
-  /** One to three categories, the first being the main one. */
-  subjects: EnquirySubject[]
-  role: RoleId | ''
-  /** Chosen options per question id. */
-  answers: Record<string, string[]>
-  /** The text typed after picking "Other", per question id. */
-  other: Record<string, string>
-  location: string
-  quick: boolean
-  specs: string
-  company: string
-  amount: string
-  reference: string
-  note: string
-  name: string
-  email: string
-  phone: string
-}
-
-export const EMPTY: EnquiryDraft = {
-  subjects: [],
-  role: '',
-  answers: {},
-  other: {},
-  location: '',
-  quick: false, specs: '', company: '', amount: '', reference: '',
-  note: '',
-  name: '',
-  email: '',
-  phone: '',
 }
 
 /** What the acknowledgement page echoes back after a send: the reply address
@@ -107,10 +88,6 @@ export function useEnquiryDraft() {
   return context
 }
 
-type Errors = Record<string, string | undefined>
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-
 const STORE_KEY = 'bs.enquiry.receipt'
 
 // Keep the channel on reload. A WhatsApp draft is never proof of delivery.
@@ -128,63 +105,6 @@ const receiptStore = createReceiptStore<Receipt>(STORE_KEY, () => sessionStorage
 export const readReceipt = receiptStore.read
 const writeReceipt = receiptStore.write
 
-const ROLE_LABEL = Object.fromEntries(
-  ENQUIRY_FIELDS.role.options.map((o) => [o.value, o.label]),
-) as Record<string, string>
-
-/** The answers to a question that still fit it (a category or role change can
- *  leave old picks behind; they are ignored rather than deleted). */
-function picks(d: EnquiryDraft, q: Question) {
-  return (d.answers[q.id] ?? []).filter((v) => q.options.includes(v) || (q.other && v === OTHER))
-}
-
-/** One answer in words: the picks, with "Other" replaced by what was typed. */
-function answerText(d: EnquiryDraft, q: Question) {
-  return picks(d, q)
-    .map((v) => (v === OTHER ? d.other[q.id]?.trim() || OTHER : v))
-    .join(', ')
-}
-
-type BriefItem = { step: string; label: string; value: string }
-
-const categoryLabels = (d: EnquiryDraft) => d.subjects.map((id) => getCategory(id).label).join(', ')
-
-/** The whole enquiry, in form order, each row tied to the step that asks it.
- *  Used for the side summary, the review step, the email and the WhatsApp
- *  message, so they never disagree. */
-function briefItems(d: EnquiryDraft): BriefItem[] {
-  const items: BriefItem[] = []
-  if (d.subjects.length) items.push({ step: 'subject', label: d.subjects.length > 1 ? 'Categories' : 'Category', value: categoryLabels(d) })
-  if (d.role) items.push({ step: 'role', label: 'I am', value: ROLE_LABEL[d.role] ?? d.role })
-  for (const q of d.quick ? [] : questionsFor(d.subjects, d.role, d.answers.products ?? [])) {
-    const text = answerText(d, q)
-    if (text) items.push({ step: q.id, label: q.short, value: text })
-  }
-  if (d.role && d.location.trim()) items.push({ step: 'location', label: locationQuestion(d.role).short, value: d.location.trim() })
-  if (d.amount.trim()) items.push({ step: 'location', label: 'Quantity and units', value: d.amount.trim() })
-  if (d.specs.trim()) items.push({ step: 'location', label: 'Specifications', value: d.specs.trim() })
-  if (d.reference.trim()) items.push({ step: 'location', label: 'Reference', value: d.reference.trim() })
-  if (d.company.trim()) items.push({ step: 'contact', label: 'Company', value: d.company.trim() })
-  if (d.note.trim()) items.push({ step: 'contact', label: 'Note', value: d.note.trim() })
-  return items
-}
-
-export function briefRows(d: EnquiryDraft): [string, string][] {
-  return briefItems(d).map((item) => [item.label, item.value])
-}
-
-function whatsappText(d: EnquiryDraft) {
-  return [
-    `New enquiry for ${BUSINESS.name}`,
-    '',
-    ...briefRows(d).map(([label, value]) => `*${label}:* ${value}`),
-    '',
-    `*Name:* ${d.name.trim()}`,
-    `*Email:* ${d.email.trim()}`,
-    ...(d.phone.trim() ? [`*Phone:* ${d.phone.trim()}`] : []),
-  ].join('\n')
-}
-
 /* ---- Validation, per step ---------------------------------------------------- */
 
 const subjectError = (d: EnquiryDraft) => (d.subjects.length ? undefined : 'Pick at least one to continue.')
@@ -197,17 +117,6 @@ const questionError = (d: EnquiryDraft, q: Question) => {
   if (!chosen.length) return q.multi ? 'Pick at least one to continue.' : 'Pick one to continue.'
   if (chosen.includes(OTHER) && (d.other[q.id] ?? '').trim().length < 2) return 'Tell us what “Other” means.'
   return undefined
-}
-
-function contactErrors(d: EnquiryDraft): Errors {
-  const e: Errors = {}
-  if (d.name.trim().length < 2) e.name = 'Please add your name.'
-  if (!EMAIL_PATTERN.test(d.email.trim())) e.email = 'Please check the email address. That is where the reply goes.'
-  // At least 7 digits; digits, spaces, + ( ) . - only; starts with + or a digit.
-  if (d.phone.trim() && ((d.phone.match(/\d/g) ?? []).length < 7 || !/^[+\d][\d\s().-]{5,24}$/.test(d.phone.trim())))
-    e.phone = 'Please add a phone number with its country code, for example +91 98765 43210.'
-  if (d.note.length > 1000) e.note = 'Please keep the note under 1,000 characters.'
-  return e
 }
 
 /* ---- Small parts ----------------------------------------------------------- */
@@ -303,9 +212,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
   const errorsFor = (id: string, d: EnquiryDraft): Errors => {
     if (id === 'subject') return { subject: subjectError(d) }
     if (id === 'role') return { role: roleError(d) }
-    if (id === 'location' && d.quick && d.specs.trim().length < 3) return { specs: 'Describe the product you need or supply.' }
-    if (id === 'location' && d.reference.trim() && !/^https?:\/\/[^\s/]+(?:\/[^\s]*)?$/i.test(d.reference.trim())) return { reference: 'Enter a full link starting with https:// or http://.' }
-    if (id === 'location') return { location: d.location.trim().length < 2 ? 'Pick a place from the list, or type a city or country.' : undefined }
+    if (id === 'location') return locationErrors(d)
     if (id === 'contact') return contactErrors(d)
     const q = questionsFor(d.subjects, d.role, d.answers.products ?? []).find((item) => item.id === id)
     return q ? { [id]: questionError(d, q) } : {}
@@ -467,20 +374,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
     request.current = controller
     setSending(true)
 
-    const payload: Record<string, string> = {
-      access_key: enquiryAccessKey,
-      subject: `[${BUSINESS.name}] ${categoryLabels(snapshot)} enquiry: ${ROLE_LABEL[snapshot.role] ?? snapshot.role}`,
-      from_name: BUSINESS.name,
-      replyto: snapshot.email.trim(),
-      'Visitor type': ROLE_LABEL[snapshot.role] ?? snapshot.role,
-      message: rows.map(([label, value]) => `${label}: ${value}`).join('\n'),
-      'Destination or business location': snapshot.location.trim(),
-      name: snapshot.name.trim(),
-      email: snapshot.email.trim(),
-      ...(snapshot.phone.trim() ? { Phone: snapshot.phone.trim() } : {}),
-      'Enquiry subject': categoryLabels(snapshot),
-    }
-    for (const [label, value] of rows) if (!(label in payload)) payload[label] = value
+    const payload = emailPayload(snapshot, enquiryAccessKey)
 
     const timeout = window.setTimeout(() => controller.abort(), 20_000)
     try {
@@ -642,8 +536,9 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
             india={place.india}
             placeholder={place.placeholder}
             invalid={!!errors.location}
-            describedBy={describe(hintId, errors.location && 'step-error')}
+            describedBy={describe(hintId, errors.location && 'location-error')}
           />
+          {errors.location && <p className="field__error" id="location-error" role="alert">{errors.location}</p>}
         </div>
         <div className="field" data-field="amount">
           <label className="field__label" htmlFor="amount">Quantity and units (optional)</label>
@@ -651,11 +546,17 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
         </div>
         <div className="field" data-field="specs">
           <label className="field__label" htmlFor="specs">Product and specifications{!draft.quick && ' (optional)'}</label>
-          <textarea id="specs" rows={3} maxLength={700} required={draft.quick} placeholder="Product, grade, size, finish or packing" value={draft.specs} onChange={e => setText('specs')(e.target.value)} />
+          <textarea id="specs" rows={3} maxLength={700} required={draft.quick} aria-required={draft.quick || undefined}
+            aria-invalid={!!errors.specs} aria-describedby={describe(errors.specs && 'specs-error')}
+            placeholder="Product, grade, size, finish or packing" value={draft.specs} onChange={e => setText('specs')(e.target.value)} />
+          {errors.specs && <p className="field__error" id="specs-error" role="alert">{errors.specs}</p>}
         </div>
         <div className="field" data-field="reference">
           <label className="field__label" htmlFor="reference">Reference link (optional)</label>
-          <input id="reference" type="url" placeholder="https://" maxLength={500} value={draft.reference} onChange={e => setText('reference')(e.target.value)} />
+          <input id="reference" type="url" placeholder="https://" maxLength={500}
+            aria-invalid={!!errors.reference} aria-describedby={describe(errors.reference && 'reference-error')}
+            value={draft.reference} onChange={e => setText('reference')(e.target.value)} />
+          {errors.reference && <p className="field__error" id="reference-error" role="alert">{errors.reference}</p>}
         </div>
         </div>
       )
@@ -722,7 +623,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
           ))}
           <div className="review__row">
             <dt>Contact</dt>
-            <dd>{draft.name.trim()}<br />{draft.email.trim()}<br />{draft.phone.trim()}</dd>
+            <dd>{draft.name.trim()}<br />{draft.email.trim()}{draft.phone.trim() && <><br />{draft.phone.trim()}</>}</dd>
             <button type="button" className="review__edit" onClick={() => edit('contact')} aria-label="Edit contact details">Edit</button>
           </div>
         </dl>
@@ -737,10 +638,10 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
     )
   }
 
-  const stepError = step.id === 'contact' ? undefined : Object.values(errors).find(Boolean)
+  const stepError = step.id === 'contact' || step.id === 'location' ? undefined : Object.values(errors).find(Boolean)
 
   return (
-    <form ref={form} className="form wizard" data-category={draft.subjects[0] ?? ''} onSubmit={submit} noValidate aria-labelledby="step-title">
+    <form ref={form} className="form wizard" data-text-reveal="off" data-category={draft.subjects[0] ?? ''} onSubmit={submit} noValidate aria-labelledby="step-title">
       {title && (
         <div className="form__head">
           <h2 className="form__title">{title}</h2>
@@ -765,7 +666,7 @@ export function EnquiryForm({ chooseCategory = false, viaWhatsApp = false, title
           setAutoNext(0)
           setReturnToReview(false)
           setNoteOpen(false)
-          goTo('subject', 'back')
+          goTo(chooseCategory ? 'subject' : 'role', 'back')
         }}>Start over</button>
       </div>}
       <fieldset disabled={sending} className="form__body">

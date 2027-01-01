@@ -2,9 +2,9 @@ import React from 'react'
 import { installClickSound, onSoundChange, playSound, setSound, soundOn } from './click-sound'
 
 /* Speaker button beside the theme toggle: interface sounds and the quiet
-   background music together. On by default; muting is remembered. The sound waves fold away when muted and a slash draws across. */
+   background music together. Off until the visitor opts in; preference is remembered. The sound waves fold away when muted and a slash draws across. */
 export function SoundToggle() {
-  const on = React.useSyncExternalStore(onSoundChange, soundOn, () => true)
+  const on = React.useSyncExternalStore(onSoundChange, soundOn, () => false)
 
   React.useEffect(() => installClickSound(), [])
 

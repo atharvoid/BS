@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { BUSINESS, CTA, getCategory, whatsappLink, whatsappTextLink } from '../content'
 import { Arrow } from './Nav'
 import { WhatsAppIcon } from './WhatsAppIcon'
+import { quoteHrefForCategory } from './enquiry-logic'
 
 /* Two things that follow the visitor down every page:
    - the WhatsApp button (only once a number is set in content.ts). It opens a
@@ -150,23 +151,24 @@ export function ContactDock() {
   const [hasAction, setHasAction] = React.useState(false)
   React.useEffect(() => {
     const products = document.querySelector('#products')
-    if (!products) { setCategory(''); setHasAction(false); return }
+    setCategory('')
+    setHasAction(false)
     let visible = false
-    const sync = () => setCategory(visible ? products.querySelector('.vat__tab[aria-expanded="true"]')?.id.slice(4) ?? '' : '')
+    const sync = () => setCategory(products && visible ? products.querySelector('.vat__tab[aria-expanded="true"]')?.id.slice(4) ?? '' : '')
     const actions = new Set<Element>()
     const observer = new IntersectionObserver(entries => {
       for (const e of entries) {
-        if (e.target === products) visible = e.isIntersecting
+        if (products && e.target === products) visible = e.isIntersecting
         else if (e.isIntersecting) actions.add(e.target)
         else actions.delete(e.target)
       }
       sync()
       setHasAction(actions.size > 0)
     })
-    document.querySelectorAll('#products, .hero__actions .btn, .vat__cta, .craft').forEach(el => observer.observe(el))
-    const changes = new MutationObserver(sync)
-    changes.observe(products, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] })
-    return () => { observer.disconnect(); changes.disconnect() }
+    document.querySelectorAll('#products, .hero__actions .btn, .vat__cta, .craft, .shade-card, .buyer-faq').forEach(el => observer.observe(el))
+    const changes = products ? new MutationObserver(sync) : null
+    if (products && changes) changes.observe(products, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] })
+    return () => { observer.disconnect(); changes?.disconnect() }
   }, [pathname])
   const [shown, setShown] = React.useState(false)
 
@@ -192,7 +194,7 @@ export function ContactDock() {
     <>
       {!noBar && (
         <div className="quote-bar" data-shown={shown && !hasAction} aria-hidden={!shown || hasAction}>
-          <Link to={category ? '/enquiry?category=' + category : '/enquiry'} className="btn btn--cta" tabIndex={shown && !hasAction ? undefined : -1}>
+          <Link to={quoteHrefForCategory(category)} className="btn btn--cta" tabIndex={shown && !hasAction ? undefined : -1}>
             {CTA.label} <Arrow />
           </Link>
         </div>

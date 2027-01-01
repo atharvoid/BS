@@ -1,13 +1,14 @@
 import { ContactLinks } from '../components/ContactLinks'
 import React from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { BriefSummary, EMPTY, EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { BriefSummary, EnquiryForm, useEnquiryDraft } from '../components/EnquiryForm'
+import { resetDraftForCategory } from '../components/enquiry-logic'
 import { useWhatsAppLink } from '../components/ContactDock'
-import { CATEGORIES, CTA, type CategoryId } from '../content'
-
+import { CATEGORIES, CTA } from '../content'
 
 export default function Enquiry() {
   const [params] = useSearchParams()
+  const location = useLocation()
   const { setDraft } = useEnquiryDraft()
   /* A link from a category ("Get a quote" on a dye vat) opens with that
      category already ticked; a plain link opens with nothing chosen. */
@@ -17,11 +18,8 @@ export default function Enquiry() {
 
   React.useEffect(() => {
     if (!CATEGORIES.some((item) => item.id === linked)) return
-    const id = linked as CategoryId
-    setDraft((current) => current.subjects[0] === id
-      ? current
-      : { ...EMPTY, subjects: [id] })
-  }, [linked, setDraft])
+    setDraft((current) => resetDraftForCategory(current, linked))
+  }, [linked, location.key, setDraft])
 
   return (
     <>

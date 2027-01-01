@@ -11,7 +11,7 @@
  * House rule still applies: these are things a visitor can ask for, never
  * claims about what the business holds or has done.
  */
-import { getCategory, type CategoryId } from './content'
+import { getCategory, type CategoryId } from './content.ts'
 
 export type RoleId = 'overseas-buyer' | 'buyer-in-india' | 'indian-supplier'
 

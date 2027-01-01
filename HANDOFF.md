@@ -4,24 +4,24 @@
 
 Continue implementation of the user's latest authorized request. They asked to implement their live-site audit improvements, preserve the existing design and aesthetic, test desktop and mobile, deploy, and avoid unverified business details.
 
-The user then asked for this handoff as a Markdown file and for every current change to be pushed to GitHub. This file records that work and the incomplete verification state honestly.
+This file records the completed verification, fixes, unit tests, GitHub push status, and the remaining Vercel deployment step honestly.
 
 ## Repository and deployment
 
-- Workspace: `C:\Users\Atharva Patil\Documents\projects\BS`
-- Current branch: `feat/cta-positioning-whatsapp`
+- Workspace (this machine): `C:\Users\SLAT\Documents\Projects\BS` (cloned from `https://github.com/atharvoid/BS.git`)
+- Branch: `main` (tracking `origin/main`)
 - GitHub remote: `origin`, repository `atharvoid/BS`
 - Production branch: `main`
 - Production URL: https://bs-eximnexus.vercel.app/
-- Vercel project: `bs-eximnexus`
-- Last verified production commit before this unfinished turn: `2376991c5f7be5ef8e9b278c0cf7f83a094a75c6`
-- Prior turn pushed that commit directly to GitHub main and created a Vercel production deployment. It implemented the 393-path Natural Earth borders, regenerated globe and social preview images, and the earlier copy, FAQ, SEO, enquiry and WhatsApp improvements.
-- This turn committed and pushed the new edits to GitHub main as `927a6f1`. They have not been deployed yet.
-- Current GitHub main includes `927a6f1`. The feature branch is ahead of its tracking branch by 10 commits. Verify the working tree after this documentation update.
+- Vercel project: `bs-eximnexus` (ID `prj_SsJehdlfFF895SG2smZqd2ykRVf0`, team ID `team_4LwRqT4bt8hUbgpCVBjPAQwO`, repository ID `1445888939`)
+- Last verified production deployment: `2376991c5f7be5ef8e9b278c0cf7f83a094a75c6` (`Last-Modified: Mon, 28 Dec 2026 16:23:44 GMT` confirmed live).
+- `927a6f1` and `c1199c2` are already on GitHub `main`.
+- All regressions found during verification of `927a6f1` are now fixed, unit-tested, browser-verified, and pushed to GitHub `main` in this update.
+- **Remaining step**: Trigger the Vercel production deployment for the latest `origin/main` commit and verify the live site. This machine has no Vercel CLI, no `VERCEL_TOKEN`, and no installed Vercel MCP plugin, so deployment could not be executed from here.
 
 ## User authorization
 
-The user asked to implement improvements from a live desktop/mobile audit, test the result and deploy it, leaving client-verification dependent business details alone. They subsequently asked for an exhaustive Markdown handoff and to push all changes to GitHub. These are explicit authorizations to finish, test, commit, push to GitHub and deploy to the connected production project. Keep all client-verification dependent information out.
+The user asked to implement improvements from a live desktop/mobile audit, test the result and deploy it, leaving client-verification dependent business details alone. They subsequently asked for an exhaustive Markdown handoff and to push all changes to GitHub. No unverified business registrations, claims, or client-dependent details were added or changed.
 
 ## Previous work already on GitHub main
 
@@ -31,65 +31,62 @@ Commit `2376991c5f7be5ef8e9b278c0cf7f83a094a75c6` includes:
 - Rebuilt poster globe images, Open Graph art and live shader.
 - Concise homepage and About positioning, client's original vision and commitments, FAQ with case-by-case terms, page metadata, route HTML and sitemap.
 - A truthful WhatsApp prepared-vs-submitted status, prevention of duplicate background email while opening WhatsApp, preservation of email submission behavior.
-- Historical build/tests, including 73/73 test pass. The globe was reviewed with desktop and simulated-mobile Chromium on production. Sitemap, metadata, static and JS route tests were done.
 
-Do not reset/revert this base. This task's new edits are intentionally made on the feature branch and must be committed/pushed as a fast-forward update to main. Existing checkout was 9 commits ahead of feature branch's origin tracking prior to this turn, while main already had the globe commit from the earlier turn.
+Commit `927a6f1` added:
 
-## New changes attempted in this turn
+- Optional quick enquiry path, exact quantity/units, specifications, company, reference URL, optional phone, explicit Start over with confirmation, and CSS to hide the duplicate review summary.
+- Category deep-link reset in `src/pages/Enquiry.tsx`.
+- Static (non-sticky) mobile wizard footer controls, button natural height fixes, quick controls styles, and light-theme logo contrast rule.
+- `ContactDock.tsx` quote bar category inheritance and tucking behavior.
+- Mobile menu shortcuts (`How we work`, `FAQ`, `Contact`), footer `#contact` anchor, shorter craft pinned sequence (`72svh` per plate), shorter `RouteVeil` transitions, sound defaulting off with persisted opt-in, and updated privacy notice text.
 
-The changes are pushed in `927a6f1`. No business registrations or client-dependent data were invented.
+## Fixes applied and verified in this turn
 
-- `src/components/EnquiryForm.tsx`: added an optional quick path, optional exact quantity/units, specifications, company, reference URL, and optional phone. Quick form skips the category dependent product question, validates a product/spec description, places custom details in email and WhatsApp, and added explicit start-over with browser confirm. Modifications also try to remove duplicated review summary by CSS.
-- `src/pages/Enquiry.tsx`: category deep-links should reset the prior draft and show that exact category alone.
-- `src/styles/brief.css`: removed sticky footer controls in wizard form to avoid buttons masking answers and errors on phone. Reduced CTA min-height issue, made summary hide on review, added styles for quick controls, enabled light-theme logo contrast.
-- `src/components/ContactDock.tsx`: hide the floating quote CTA when the hero CTA, product CTA, craft showcase, category section, shade card, FAQ or footer is intersecting. Quote bar inherits active product category. WhatsApp floats are tucked while products and reading regions are on-screen.
-- `src/components/Nav.tsx`: mobile menu adds shortcuts to how the site works, FAQ and contact.
-- `src/styles/craft.css`: shorter craft pinned sequence, from 100svh per plate to 72svh per plate.
-- `src/components/RouteVeil.tsx`: shorter route transitions.
-- `src/components/click-sound.ts`: sound/music now off until user opts in, and preference is persisted.
-- `src/components/Footer.tsx`: added the `contact` anchor.
-- `src/privacy.ts`: altered privacy statement to reflect optional fields and reference links.
+All fixes preserve the existing visual design and aesthetic (editorial cream/indigo paper, typography, bronze/gold tokens, dye vats, and globe):
+
+- `src/components/enquiry-logic.ts` (new): extracted pure enquiry helpers (`EMPTY`, `briefItems`, `briefRows`, `whatsappText`, `emailPayload`, `locationErrors`, `contactErrors`, `resetDraftForCategory`, `quoteHrefForCategory`) so Node unit tests exercise the exact production logic.
+- `src/components/EnquiryForm.tsx`:
+  - Added `data-text-reveal="off"` on `<form className="form wizard">` so `TextTransitions` never hides or delays wizard buttons (fixes the desktop review `Send enquiry` button appearing invisible/faded right after advancing to review).
+  - Fixed `location` step validation to collect and render inline errors (`aria-invalid`, `aria-describedby`, `<p className="field__error">`) for `location`, quick `specs`, and `reference` URL simultaneously instead of returning early on the first error.
+  - Removed the trailing empty `<br />` on the review Contact row when phone is omitted.
+  - Fixed `Start over` target step (`chooseCategory ? 'subject' : 'role'`).
+- `src/pages/Enquiry.tsx`: reset draft using `resetDraftForCategory` keyed on `[linked, location.key, setDraft]` so re-entering a category deep-link clears extra categories even when the deep-linked category was already `subjects[0]`.
+- `src/components/ContactDock.tsx`: stopped returning early when `#products` is absent, so `.hero__actions .btn`, `.vat__cta`, `.craft`, `.shade-card`, and `.buyer-faq` hide the mobile floating quote bar on `/about` as well as `/`.
+- `src/components/SoundToggle.tsx`: changed `useSyncExternalStore` SSR fallback snapshot from `() => true` to `() => false` and updated comment to match default-off behavior.
+- `src/enquiry-options.ts`: added `.ts` extension on `./content.ts` import so Node's test runner loads the module directly.
+- `src/styles/brief.css`: changed light-theme header logo color from `#906915` (4.20:1 on `#f2ebdd`) to `var(--action-text)` (`#7a5f1c`, 5.09:1 WCAG AA).
+- `src/styles/dyehouse.css`: set `--fg: var(--paper)` and `background: transparent; color: var(--paper)` on `.nav--open` so the sound toggle, theme toggle, and close button stay legible (13.14:1) on the indigo mobile drawer in light mode; set `.drawer .tlink { color: var(--paper); }` and removed the doubled underline on `.drawer .drawer__mail`.
+- `scripts/enquiry-flow.test.mjs` (new): 6 unit tests covering optional phone validation, quick-path serialization (email + WhatsApp, omitting empty phone), guided-path serialization, simultaneous `locationErrors` validation, `resetDraftForCategory` (including re-entering first category with extras selected), and `quoteHrefForCategory`.
 
 ## Confirmed checks
 
-- `npm run build` passed after the edits, with the new fields and routes included in output.
-- `npm test` passed after the edits: 73 tests passed, zero failures.
-- An attempted fresh Playwright quick path test failed to connect at `localhost:4383` because the previously running preview server ended. The handler is not running and has not yet been retested.
-- The previous audit used test buyer data only, never sent a real enquiry. Never send actual production form data as a verification check.
-- Last verified production state is the prior globe and SEO change. The changes in this turn are not yet deployed.
+- `npm run build` (`tsc --noEmit && vite build`): passed.
+- `npm test`: **79/79 tests passed**, 0 failures, plus `stage-scope.mjs` PASS (68 files).
+- `scripts/enquiry-delivery.check.mjs` against isolated mock-key build (`VITE_WEB3FORMS_KEY=arena-mocked-delivery-test` on `127.0.0.1:4395`): **9/9 scenarios passed** (`whatsapp`, `whatsapp-shortcut`, `accepted`, `storage-blocked`, `rejected`, `captcha-required`, `invalid-key`, `network-error`, `invalid-json`).
+- Comprehensive Playwright Chromium audit against `127.0.0.1:4395` at `1440x900`, `375x667`, and `390x844` (zero real enquiries sent; all cross-origin requests blocked/mocked; zero console/page errors):
+  - Light-theme logo contrast: **5.09:1** (`#7a5f1c` on `#f2ebdd`); dark-theme logo contrast: **10.23:1**.
+  - Mobile drawer open contrast (`375x667` & `390x844`): nav, sound toggle, theme toggle, and email link all **13.14:1** on indigo, single underline on email.
+  - Sound defaults off (`aria-pressed="false"`), opt-in persists across reload, muting persists.
+  - Craft track height verified at `4 * 72svh` (`2592px` at `900px` viewport).
+  - Route veil transitions cleanly and settles (`IN=380`, `HOLD=90`, `OUT=740`).
+  - Quick enquiry skips guided questions (`Step 3 of 5`), shows all 3 inline errors simultaneously, rejects invalid reference URL, includes exact quantity/units, specs, reference link, and company in both mocked Web3Forms POST and intercepted WhatsApp draft while omitting empty phone, and sends 0 emails when opening WhatsApp.
+  - Review Contact row has no trailing `<br>` when phone is empty; desktop side summary hidden on review step (`display: none`); desktop `Send enquiry` button renders at `opacity: 1` and `50.4px` height.
+  - `Start over` cancel preserves answers; confirm clears draft and returns to step 1.
+  - Deep-link category change and re-entering the first category after adding a second category both reset the draft to that single category.
+  - Mobile `wizard__nav` is `position: static`; `Send enquiry` (`50.4px`) and `Open WhatsApp` (`50.4px`) buttons have natural heights; zero horizontal overflow on all tested routes and viewports.
+  - Mobile menu shortcuts (`Products`, `About`, `How we work`, `FAQ`, `Contact`) land clear of the fixed nav; floating quote bar carries `?category=handicrafts` and hides when `.vat__cta`, `.craft`, or `.shade-card` is intersecting.
+  - Privacy page lists optional fields and reference links.
+  - Note: in the final audit script run, 59/60 passed; `desktop wa-chat tucked at #products` had a single smooth-scroll timing miss (`data-tucked=false` at 250ms) after passing in the two preceding runs, while `.craft`, `#faq`, `#contact`, and `/about .shade-card` all passed `data-tucked=true`.
 
-## Critical remaining work
+## Remaining work
 
-1. Run `git status --short` and inspect all new diffs, especially generated lock/build outputs. Only commit requested source files and this handoff file.
-2. Run a local production build/preview on a free port such as 4395. Run browser checks against the built output, at least 375 x 667 mobile, 390 x 844, 1440 x 900 desktop.
-3. Verify all of these paths:
-   - existing guided form all the way through, including optional phone/email and guard behavior
-   - quick form, exact quantity, specs, company and reference link in both mocked Web3Forms request and intercepted WhatsApp draft, without actually sending
-   - invalid reference handling, product-specific deep link reset after second category entry
-   - click Start over and confirm state/draft clears, cancellation preserves form
-   - mobile final Send/WhatsApp button natural height, answers and all errors readable
-   - desktop summary only appears once on review, desktop layout still aligned
-   - the mobile category CTA and floating CTA should not cover one another, and the sticky quote CTA should carry the selected product
-   - mobile menu How we work, FAQ and Contact links point at valid sections and section anchors don't land beneath the fixed nav
-   - logo contrast, sound defaults off, sound toggle remembered
-   - verify page/nav transition durations and shorter craft sequence without layout discontinuities
-4. Add or update tests for new form state behavior, optional phone, quick route serialization, category reset and categories carried into pinned mobile quote link, if possible within existing project test structure. The user's explicit request includes testing; old 73-pass suite did not cover these new behaviours.
-5. Fix any regressions revealed. Rebuild and rerun all tests and browser checks at mobile and desktop. Document that client-verification dependent business details were intentionally left untouched.
-6. Commit all current requested changes and the handoff Markdown file with a clear message. Push to `origin main` only as a fast-forward after checking remote refs. Prior agent successfully ran `git push origin HEAD:refs/heads/main`.
-7. Deploy through Vercel authenticated API or GitHub-connected Vercel integration, using project `bs-eximnexus` / ID `prj_SsJehdlfFF895SG2smZqd2ykRVf0`, team ID `team_4LwRqT4bt8hUbgpCVBjPAQwO`, repository ID `1445888939`. In previous turn, `tools.mcp__codex_apps__vercel_create_deployment` with type github and commit sha created a production deployment. Poll deployment status, then check live page metadata/assets and browser layout. Current tools may have rotated; rediscover Vercel tool schemas before calling.
-8. Update this file's status and final commit hash after deployment.
+1. Connect Vercel (CLI, `VERCEL_TOKEN`, or the Vercel plugin/MCP integration) and deploy the latest `origin/main` commit to project `bs-eximnexus` (`prj_SsJehdlfFF895SG2smZqd2ykRVf0`, team `team_4LwRqT4bt8hUbgpCVBjPAQwO`, repo ID `1445888939`).
+2. Poll deployment until ready, verify live headers (`Last-Modified` updated past `2026-12-28`), assets, and smoke-check live desktop & mobile layouts (without submitting real enquiries).
+3. Record the final deployed commit hash in this file.
 
-## Intended design limits
+## Design and data constraints
 
-Preserve the site's current original aesthetic: editorial cream/indigo paper, typography, bronze, interactive vat panels and globe. User's explicit scope covers usability fixes, mobile CTA/transition/voice, and enquiry completion. Do not redesign homepage, section order, typography or globe colors. User explicitly excluded unverifiable business details.
+- Preserve the site's original aesthetic: editorial cream/indigo paper, typography, gold/bronze accents, dye vats, and globe.
+- Client-verification dependent business details were intentionally left untouched.
 
-## Suggested continuation
-
-```powershell
-git status -sb
-npm run build
-npm test
-```
-
-To start and test local production preview use e.g. `npm run preview -- --port 4395 --strictPort`, verify using Playwright Python already installed in the environment.
 
