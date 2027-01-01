@@ -16,8 +16,8 @@ The user then asked for this handoff as a Markdown file and for every current ch
 - Vercel project: `bs-eximnexus`
 - Last verified production commit before this unfinished turn: `2376991c5f7be5ef8e9b278c0cf7f83a094a75c6`
 - Prior turn pushed that commit directly to GitHub main and created a Vercel production deployment. It implemented the 393-path Natural Earth borders, regenerated globe and social preview images, and the earlier copy, FAQ, SEO, enquiry and WhatsApp improvements.
-- This turn has not deployed the new edits. It has not yet pushed or committed them either.
-- Last observed Git working state before writing this handoff was branch ahead by 9 commits and modified files described below. Recheck it because this file is new.
+- This turn committed and pushed the new edits to GitHub main as `927a6f1`. They have not been deployed yet.
+- Current GitHub main includes `927a6f1`. The feature branch is ahead of its tracking branch by 10 commits. Verify the working tree after this documentation update.
 
 ## User authorization
 
@@ -37,7 +37,7 @@ Do not reset/revert this base. This task's new edits are intentionally made on t
 
 ## New changes attempted in this turn
 
-All are currently uncommitted. No business registrations or client-dependent data were invented.
+The changes are pushed in `927a6f1`. No business registrations or client-dependent data were invented.
 
 - `src/components/EnquiryForm.tsx`: added an optional quick path, optional exact quantity/units, specifications, company, reference URL, and optional phone. Quick form skips the category dependent product question, validates a product/spec description, places custom details in email and WhatsApp, and added explicit start-over with browser confirm. Modifications also try to remove duplicated review summary by CSS.
 - `src/pages/Enquiry.tsx`: category deep-links should reset the prior draft and show that exact category alone.
@@ -92,3 +92,4 @@ npm test
 ```
 
 To start and test local production preview use e.g. `npm run preview -- --port 4395 --strictPort`, verify using Playwright Python already installed in the environment.
+
